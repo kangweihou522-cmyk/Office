@@ -1,0 +1,25 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbonLoad">
+  <ribbon>
+    <tabs>
+      <tab id="IconShapesTab" label="图标形状系列" insertAfterMso="TabView">
+        <group id="IconShapesLibrary" label="素材库">
+          <button id="OpenLibrary" label="打开素材库" imageMso="ObjectBringToFront" size="large" onAction="OnOpen"/>
+          <menu id="SaveSelection" label="收藏所选" imageMso="GroupObjects" size="large">
+            <button id="SaveGroup" label="存为一个组图" onAction="OnCaptureGroup"/>
+            <button id="SaveShape" label="存为形状" onAction="OnCaptureShape"/>
+            <button id="SaveIcon" label="存为图标" onAction="OnCaptureIcon"/>
+            <button id="AddToTemplate" label="加入已有模板" onAction="OnAddToTemplate"/>
+          </menu>
+          <menu id="SaveCurrent" label="收藏当前页" imageMso="SlideNew" size="large">
+            <button id="SaveSlide" label="收藏整页" onAction="OnCaptureSlide"/>
+            <button id="SaveLayout" label="收藏此页版式" onAction="OnCaptureSlide"/>
+            <button id="SaveMaster" label="收藏此页母版及版式" onAction="OnCaptureSlide"/>
+            <button id="SaveBackground" label="收藏此页背景" onAction="OnCaptureSlide"/>
+          </menu>
+          <button id="ImportFile" label="导入文件" imageMso="FileOpen" size="large" onAction="OnImport"/>
+          <dynamicMenu id="QuickInsert" label="快速插入" imageMso="Paste" size="large" getContent="GetQuickInsert"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

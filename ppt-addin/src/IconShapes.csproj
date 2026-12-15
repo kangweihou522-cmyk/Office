@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>IconShapes</AssemblyName>
+    <RootNamespace>IconShapes</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Office.Interop.PowerPoint" Version="15.0.4420.1018" GeneratePathProperty="true" ExcludeAssets="all" />
+    <PackageReference Include="MicrosoftOfficeCore" Version="15.0.0" GeneratePathProperty="true" ExcludeAssets="all" />
+    <Reference Include="Microsoft.Office.Interop.PowerPoint" HintPath="$(PkgMicrosoft_Office_Interop_PowerPoint)/lib/net20/Microsoft.Office.Interop.PowerPoint.dll" EmbedInteropTypes="true" />
+    <Reference Include="Office" HintPath="$(PkgMicrosoftOfficeCore)/lib/net35/Office.dll" EmbedInteropTypes="true" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="Microsoft.CSharp" />
+    <EmbeddedResource Include="Ribbon.xml" />
+  </ItemGroup>
+</Project>
