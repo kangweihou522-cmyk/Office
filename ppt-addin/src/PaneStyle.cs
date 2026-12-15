@@ -15,7 +15,7 @@ namespace IconShapes
 
         public static Button Button(string text, bool primary = false)
         {
-            var button = new Button
+            var button = new PaneButton
             {
                 Text = text, AutoEllipsis = true, FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand, UseVisualStyleBackColor = false
@@ -33,6 +33,67 @@ namespace IconShapes
             button.FlatAppearance.BorderColor = border;
             button.FlatAppearance.MouseOverBackColor = fill == Accent ? Color.FromArgb(45, 101, 185) : AccentWash;
             button.FlatAppearance.MouseDownBackColor = fill == Accent ? Color.FromArgb(27, 71, 142) : Edge;
+        }
+    }
+
+    internal sealed class PaneButton : Button
+    {
+        private bool hovered;
+        private bool pressed;
+
+        // Office's pane host can give even simple buttons tight bounds. Draw the
+        // text with a single line and an explicit clipping rectangle.
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (string.IsNullOrEmpty(Text))
+            {
+                base.OnPaint(e);
+                return;
+            }
+
+            var fill = Enabled && pressed ? FlatAppearance.MouseDownBackColor :
+                Enabled && hovered ? FlatAppearance.MouseOverBackColor : BackColor;
+            e.Graphics.Clear(fill);
+            if (FlatAppearance.BorderSize > 0)
+                ControlPaint.DrawBorder(e.Graphics, ClientRectangle, FlatAppearance.BorderColor, ButtonBorderStyle.Solid);
+
+            var textBounds = Rectangle.Inflate(ClientRectangle, -3, 0);
+            var alignment = TextAlign == ContentAlignment.MiddleLeft ? TextFormatFlags.Left : TextFormatFlags.HorizontalCenter;
+            var flags = alignment | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            TextRenderer.DrawText(e.Graphics, Text, Font, textBounds,
+                Enabled ? ForeColor : SystemColors.GrayText, flags);
+            if (Focused && ShowFocusCues && Width > 8 && Height > 8)
+                ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -3, -3));
+        }
+
+        protected override void OnMouseEnter(System.EventArgs e)
+        {
+            hovered = true;
+            base.OnMouseEnter(e);
+            Invalidate();
+        }
+
+        protected override void OnMouseLeave(System.EventArgs e)
+        {
+            hovered = false;
+            pressed = false;
+            base.OnMouseLeave(e);
+            Invalidate();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            pressed = e.Button == MouseButtons.Left;
+            base.OnMouseDown(e);
+            Invalidate();
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            pressed = false;
+            base.OnMouseUp(e);
+            Invalidate();
         }
     }
 

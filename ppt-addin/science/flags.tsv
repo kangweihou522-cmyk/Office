@@ -1,0 +1,246 @@
+# Continent, Chinese display name, kind, ISO-2, ISO-3, English name.
+北美洲	阿鲁巴	地区	aw	ABW	Aruba
+北美洲	安圭拉	地区	ai	AIA	Anguilla
+北美洲	安提瓜和巴布达	国家	ag	ATG	Antigua and Barbuda
+北美洲	巴巴多斯	国家	bb	BRB	Barbados
+北美洲	巴哈马	国家	bs	BHS	Bahamas
+北美洲	巴拿马	国家	pa	PAN	Panama
+北美洲	百慕大	地区	bm	BMU	Bermuda
+北美洲	波多黎各	地区	pr	PRI	Puerto Rico
+北美洲	伯利兹	国家	bz	BLZ	Belize
+北美洲	多米尼加共和国	国家	do	DOM	Dominican Republic
+北美洲	多米尼克	国家	dm	DMA	Dominica
+北美洲	法属圣马丁	地区	mf	MAF	Saint Martin
+北美洲	哥斯达黎加	国家	cr	CRI	Costa Rica
+北美洲	格林纳达	国家	gd	GRD	Grenada
+北美洲	格陵兰	地区	gl	GRL	Greenland
+北美洲	古巴	国家	cu	CUB	Cuba
+北美洲	瓜德罗普	地区	gp	GLP	Guadeloupe
+北美洲	海地	国家	ht	HTI	Haiti
+北美洲	荷属加勒比区	地区	bq	BES	Caribbean Netherlands
+北美洲	荷属圣马丁	地区	sx	SXM	Sint Maarten
+北美洲	洪都拉斯	国家	hn	HND	Honduras
+北美洲	加拿大	国家	ca	CAN	Canada
+北美洲	开曼群岛	地区	ky	CYM	Cayman Islands
+北美洲	库拉索	地区	cw	CUW	Curaçao
+北美洲	马提尼克	地区	mq	MTQ	Martinique
+北美洲	美国	国家	us	USA	United States
+北美洲	美属维尔京群岛	地区	vi	VIR	United States Virgin Islands
+北美洲	蒙特塞拉特	地区	ms	MSR	Montserrat
+北美洲	墨西哥	国家	mx	MEX	Mexico
+北美洲	尼加拉瓜	国家	ni	NIC	Nicaragua
+北美洲	萨尔瓦多	国家	sv	SLV	El Salvador
+北美洲	圣巴泰勒米	地区	bl	BLM	Saint Barthélemy
+北美洲	圣基茨和尼维斯	国家	kn	KNA	Saint Kitts and Nevis
+北美洲	圣卢西亚	国家	lc	LCA	Saint Lucia
+北美洲	圣皮埃尔和密克隆群岛	地区	pm	SPM	Saint Pierre and Miquelon
+北美洲	圣文森特和格林纳丁斯	国家	vc	VCT	Saint Vincent and the Grenadines
+北美洲	特克斯和凯科斯群岛	地区	tc	TCA	Turks and Caicos Islands
+北美洲	特立尼达和多巴哥	国家	tt	TTO	Trinidad and Tobago
+北美洲	危地马拉	国家	gt	GTM	Guatemala
+北美洲	牙买加	国家	jm	JAM	Jamaica
+北美洲	英属维尔京群岛	地区	vg	VGB	British Virgin Islands
+南美洲	阿根廷	国家	ar	ARG	Argentina
+南美洲	巴拉圭	国家	py	PRY	Paraguay
+南美洲	巴西	国家	br	BRA	Brazil
+南美洲	玻利维亚	国家	bo	BOL	Bolivia
+南美洲	厄瓜多尔	国家	ec	ECU	Ecuador
+南美洲	法属圭亚那	地区	gf	GUF	French Guiana
+南美洲	福克兰群岛	地区	fk	FLK	Falkland Islands
+南美洲	哥伦比亚	国家	co	COL	Colombia
+南美洲	圭亚那	国家	gy	GUY	Guyana
+南美洲	秘鲁	国家	pe	PER	Peru
+南美洲	苏里南	国家	sr	SUR	Suriname
+南美洲	委内瑞拉	国家	ve	VEN	Venezuela
+南美洲	乌拉圭	国家	uy	URY	Uruguay
+南美洲	智利	国家	cl	CHL	Chile
+欧洲	阿尔巴尼亚	国家	al	ALB	Albania
+欧洲	爱尔兰	国家	ie	IRL	Ireland
+欧洲	爱沙尼亚	国家	ee	EST	Estonia
+欧洲	安道尔	国家	ad	AND	Andorra
+欧洲	奥地利	国家	at	AUT	Austria
+欧洲	奥兰群岛	地区	ax	ALA	Åland Islands
+欧洲	白俄罗斯	国家	by	BLR	Belarus
+欧洲	保加利亚	国家	bg	BGR	Bulgaria
+欧洲	北马其顿	国家	mk	MKD	North Macedonia
+欧洲	比利时	国家	be	BEL	Belgium
+欧洲	冰岛	国家	is	ISL	Iceland
+欧洲	波兰	国家	pl	POL	Poland
+欧洲	波斯尼亚和黑塞哥维那	国家	ba	BIH	Bosnia and Herzegovina
+欧洲	丹麦	国家	dk	DNK	Denmark
+欧洲	德国	国家	de	DEU	Germany
+欧洲	俄罗斯	国家	ru	RUS	Russia
+欧洲	法国	国家	fr	FRA	France
+欧洲	法罗群岛	地区	fo	FRO	Faroe Islands
+欧洲	梵蒂冈	国家	va	VAT	Vatican City
+欧洲	芬兰	国家	fi	FIN	Finland
+欧洲	根西岛	地区	gg	GGY	Guernsey
+欧洲	荷兰	国家	nl	NLD	Netherlands
+欧洲	黑山	国家	me	MNE	Montenegro
+欧洲	捷克	国家	cz	CZE	Czechia
+欧洲	科索沃	地区	xk	UNK	Kosovo
+欧洲	克罗地亚	国家	hr	HRV	Croatia
+欧洲	拉脱维亚	国家	lv	LVA	Latvia
+欧洲	立陶宛	国家	lt	LTU	Lithuania
+欧洲	列支敦士登	国家	li	LIE	Liechtenstein
+欧洲	卢森堡	国家	lu	LUX	Luxembourg
+欧洲	罗马尼亚	国家	ro	ROU	Romania
+欧洲	马恩岛	地区	im	IMN	Isle of Man
+欧洲	马耳他	国家	mt	MLT	Malta
+欧洲	摩尔多瓦	国家	md	MDA	Moldova
+欧洲	摩纳哥	国家	mc	MCO	Monaco
+欧洲	挪威	国家	no	NOR	Norway
+欧洲	葡萄牙	国家	pt	PRT	Portugal
+欧洲	瑞典	国家	se	SWE	Sweden
+欧洲	瑞士	国家	ch	CHE	Switzerland
+欧洲	塞尔维亚	国家	rs	SRB	Serbia
+欧洲	塞浦路斯	国家	cy	CYP	Cyprus
+欧洲	圣马力诺	国家	sm	SMR	San Marino
+欧洲	斯洛伐克	国家	sk	SVK	Slovakia
+欧洲	斯洛文尼亚	国家	si	SVN	Slovenia
+欧洲	乌克兰	国家	ua	UKR	Ukraine
+欧洲	西班牙	国家	es	ESP	Spain
+欧洲	希腊	国家	gr	GRC	Greece
+欧洲	匈牙利	国家	hu	HUN	Hungary
+欧洲	意大利	国家	it	ITA	Italy
+欧洲	英国	国家	gb	GBR	United Kingdom
+欧洲	泽西岛	地区	je	JEY	Jersey
+欧洲	直布罗陀	地区	gi	GIB	Gibraltar
+亚洲	阿富汗	国家	af	AFG	Afghanistan
+亚洲	阿拉伯联合酋长国	国家	ae	ARE	United Arab Emirates
+亚洲	阿曼	国家	om	OMN	Oman
+亚洲	阿塞拜疆	国家	az	AZE	Azerbaijan
+亚洲	巴基斯坦	国家	pk	PAK	Pakistan
+亚洲	巴勒斯坦领土	国家	ps	PSE	Palestine
+亚洲	巴林	国家	bh	BHR	Bahrain
+亚洲	不丹	国家	bt	BTN	Bhutan
+亚洲	朝鲜	国家	kp	PRK	North Korea
+亚洲	东帝汶	国家	tl	TLS	Timor-Leste
+亚洲	菲律宾	国家	ph	PHL	Philippines
+亚洲	格鲁吉亚	国家	ge	GEO	Georgia
+亚洲	哈萨克斯坦	国家	kz	KAZ	Kazakhstan
+亚洲	韩国	国家	kr	KOR	South Korea
+亚洲	吉尔吉斯斯坦	国家	kg	KGZ	Kyrgyzstan
+亚洲	柬埔寨	国家	kh	KHM	Cambodia
+亚洲	卡塔尔	国家	qa	QAT	Qatar
+亚洲	科威特	国家	kw	KWT	Kuwait
+亚洲	老挝	国家	la	LAO	Laos
+亚洲	黎巴嫩	国家	lb	LBN	Lebanon
+亚洲	马尔代夫	国家	mv	MDV	Maldives
+亚洲	马来西亚	国家	my	MYS	Malaysia
+亚洲	蒙古	国家	mn	MNG	Mongolia
+亚洲	孟加拉国	国家	bd	BGD	Bangladesh
+亚洲	缅甸	国家	mm	MMR	Myanmar
+亚洲	尼泊尔	国家	np	NPL	Nepal
+亚洲	日本	国家	jp	JPN	Japan
+亚洲	沙特阿拉伯	国家	sa	SAU	Saudi Arabia
+亚洲	斯里兰卡	国家	lk	LKA	Sri Lanka
+亚洲	塔吉克斯坦	国家	tj	TJK	Tajikistan
+亚洲	台湾	地区	tw	TWN	Taiwan
+亚洲	泰国	国家	th	THA	Thailand
+亚洲	土耳其	国家	tr	TUR	Türkiye
+亚洲	土库曼斯坦	国家	tm	TKM	Turkmenistan
+亚洲	文莱	国家	bn	BRN	Brunei
+亚洲	乌兹别克斯坦	国家	uz	UZB	Uzbekistan
+亚洲	新加坡	国家	sg	SGP	Singapore
+亚洲	叙利亚	国家	sy	SYR	Syria
+亚洲	亚美尼亚	国家	am	ARM	Armenia
+亚洲	也门	国家	ye	YEM	Yemen
+亚洲	伊拉克	国家	iq	IRQ	Iraq
+亚洲	伊朗	国家	ir	IRN	Iran
+亚洲	以色列	国家	il	ISR	Israel
+亚洲	印度	国家	in	IND	India
+亚洲	印度尼西亚	国家	id	IDN	Indonesia
+亚洲	约旦	国家	jo	JOR	Jordan
+亚洲	越南	国家	vn	VNM	Vietnam
+亚洲	中国	国家	cn	CHN	China
+亚洲	中国澳门特别行政区	地区	mo	MAC	Macau
+亚洲	中国香港特别行政区	地区	hk	HKG	Hong Kong
+非洲	阿尔及利亚	国家	dz	DZA	Algeria
+非洲	埃及	国家	eg	EGY	Egypt
+非洲	埃塞俄比亚	国家	et	ETH	Ethiopia
+非洲	安哥拉	国家	ao	AGO	Angola
+非洲	贝宁	国家	bj	BEN	Benin
+非洲	博茨瓦纳	国家	bw	BWA	Botswana
+非洲	布基纳法索	国家	bf	BFA	Burkina Faso
+非洲	布隆迪	国家	bi	BDI	Burundi
+非洲	赤道几内亚	国家	gq	GNQ	Equatorial Guinea
+非洲	多哥	国家	tg	TGO	Togo
+非洲	厄立特里亚	国家	er	ERI	Eritrea
+非洲	佛得角	国家	cv	CPV	Cape Verde
+非洲	冈比亚	国家	gm	GMB	Gambia
+非洲	刚果（布）	国家	cg	COG	Republic of the Congo
+非洲	刚果（金）	国家	cd	COD	DR Congo
+非洲	吉布提	国家	dj	DJI	Djibouti
+非洲	几内亚	国家	gn	GIN	Guinea
+非洲	几内亚比绍	国家	gw	GNB	Guinea-Bissau
+非洲	加纳	国家	gh	GHA	Ghana
+非洲	加蓬	国家	ga	GAB	Gabon
+非洲	津巴布韦	国家	zw	ZWE	Zimbabwe
+非洲	喀麦隆	国家	cm	CMR	Cameroon
+非洲	科摩罗	国家	km	COM	Comoros
+非洲	科特迪瓦	国家	ci	CIV	Ivory Coast
+非洲	肯尼亚	国家	ke	KEN	Kenya
+非洲	莱索托	国家	ls	LSO	Lesotho
+非洲	利比里亚	国家	lr	LBR	Liberia
+非洲	利比亚	国家	ly	LBY	Libya
+非洲	留尼汪	地区	re	REU	Réunion
+非洲	卢旺达	国家	rw	RWA	Rwanda
+非洲	马达加斯加	国家	mg	MDG	Madagascar
+非洲	马拉维	国家	mw	MWI	Malawi
+非洲	马里	国家	ml	MLI	Mali
+非洲	马约特	地区	yt	MYT	Mayotte
+非洲	毛里求斯	国家	mu	MUS	Mauritius
+非洲	毛里塔尼亚	国家	mr	MRT	Mauritania
+非洲	摩洛哥	国家	ma	MAR	Morocco
+非洲	莫桑比克	国家	mz	MOZ	Mozambique
+非洲	纳米比亚	国家	na	NAM	Namibia
+非洲	南非	国家	za	ZAF	South Africa
+非洲	南苏丹	国家	ss	SSD	South Sudan
+非洲	尼日尔	国家	ne	NER	Niger
+非洲	尼日利亚	国家	ng	NGA	Nigeria
+非洲	塞拉利昂	国家	sl	SLE	Sierra Leone
+非洲	塞内加尔	国家	sn	SEN	Senegal
+非洲	塞舌尔	国家	sc	SYC	Seychelles
+非洲	圣多美和普林西比	国家	st	STP	São Tomé and Príncipe
+非洲	圣赫勒拿	地区	sh	SHN	Saint Helena, Ascension and Tristan da Cunha
+非洲	斯威士兰	国家	sz	SWZ	Eswatini
+非洲	苏丹	国家	sd	SDN	Sudan
+非洲	索马里	国家	so	SOM	Somalia
+非洲	坦桑尼亚	国家	tz	TZA	Tanzania
+非洲	突尼斯	国家	tn	TUN	Tunisia
+非洲	乌干达	国家	ug	UGA	Uganda
+非洲	西撒哈拉	地区	eh	ESH	Western Sahara
+非洲	英属印度洋领地	地区	io	IOT	British Indian Ocean Territory
+非洲	赞比亚	国家	zm	ZMB	Zambia
+非洲	乍得	国家	td	TCD	Chad
+非洲	中非共和国	国家	cf	CAF	Central African Republic
+大洋洲	澳大利亚	国家	au	AUS	Australia
+大洋洲	巴布亚新几内亚	国家	pg	PNG	Papua New Guinea
+大洋洲	北马里亚纳群岛	地区	mp	MNP	Northern Mariana Islands
+大洋洲	法属波利尼西亚	地区	pf	PYF	French Polynesia
+大洋洲	斐济	国家	fj	FJI	Fiji
+大洋洲	关岛	地区	gu	GUM	Guam
+大洋洲	基里巴斯	国家	ki	KIR	Kiribati
+大洋洲	科科斯（基林）群岛	地区	cc	CCK	Cocos (Keeling) Islands
+大洋洲	库克群岛	地区	ck	COK	Cook Islands
+大洋洲	马绍尔群岛	国家	mh	MHL	Marshall Islands
+大洋洲	美属萨摩亚	地区	as	ASM	American Samoa
+大洋洲	密克罗尼西亚	国家	fm	FSM	Micronesia
+大洋洲	瑙鲁	国家	nr	NRU	Nauru
+大洋洲	纽埃	地区	nu	NIU	Niue
+大洋洲	诺福克岛	地区	nf	NFK	Norfolk Island
+大洋洲	帕劳	国家	pw	PLW	Palau
+大洋洲	皮特凯恩群岛	地区	pn	PCN	Pitcairn Islands
+大洋洲	萨摩亚	国家	ws	WSM	Samoa
+大洋洲	圣诞岛	地区	cx	CXR	Christmas Island
+大洋洲	所罗门群岛	国家	sb	SLB	Solomon Islands
+大洋洲	汤加	国家	to	TON	Tonga
+大洋洲	图瓦卢	国家	tv	TUV	Tuvalu
+大洋洲	托克劳	地区	tk	TKL	Tokelau
+大洋洲	瓦利斯和富图纳	地区	wf	WLF	Wallis and Futuna
+大洋洲	瓦努阿图	国家	vu	VUT	Vanuatu
+大洋洲	新喀里多尼亚	地区	nc	NCL	New Caledonia
+大洋洲	新西兰	国家	nz	NZL	New Zealand
+其他地区	法属南部领地	地区	tf	ATF	French Southern and Antarctic Lands
+其他地区	南乔治亚和南桑威奇群岛	地区	gs	SGS	South Georgia

@@ -8,7 +8,8 @@ namespace IconShapes
         {
             var original = library.InstallStarter(1, () => OpenPackage("IconShapes.StarterLibrary.zip"));
             var curated = library.InstallStarter(2, () => OpenPackage("IconShapes.CuratedLibrary.zip"));
-            return original + curated;
+            var expanded = library.InstallStarter(3, () => OpenPackage("IconShapes.ScienceLibrary.zip"));
+            return original + curated + expanded;
         }
 
         private static Stream OpenPackage(string name)

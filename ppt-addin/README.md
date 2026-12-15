@@ -6,7 +6,7 @@
 
 需要 Windows 10 或 11、.NET Framework 4.8 或 4.8.1，以及安装在本机的 Microsoft PowerPoint。推荐 Microsoft 365 桌面版，支持 32 位和 64 位 Office 注册。SVG 导入依赖 PowerPoint 自身的 SVG 支持。
 
-1. 下载 [IconShapes-Windows.zip](https://raw.githubusercontent.com/kangweihou522-cmyk/Office/main/ppt-addin/downloads/v1.3.0/IconShapes-Windows.zip) 并完整解压。可在同一目录查看 [SHA-256 校验值](./downloads/v1.3.0/SHA256SUMS.txt)。
+1. 下载 [IconShapes-Windows.zip](https://raw.githubusercontent.com/kangweihou522-cmyk/Office/main/ppt-addin/downloads/v1.4.0/IconShapes-Windows.zip) 并完整解压。可在同一目录查看 [SHA-256 校验值](./downloads/v1.4.0/SHA256SUMS.txt)。
 2. 保存文稿，退出 PowerPoint。双击解压后的 `IconShapes.Setup.exe`，确认安装。
 3. 打开 PowerPoint 和任意演示文稿。在「视图」旁找到「图标形状系列」，点击「素材库」即可打开右侧窗格。
 
@@ -28,10 +28,12 @@
 | 复用母版 | 选择「收藏当前页 → 收藏此页母版及版式」。点击缩略图用它新建演示文稿。右键选择「导入母版到当前 PPT」可将母版及其版式加入当前文稿，在「视图 → 幻灯片母版」查看。 |
 | 复用背景 | 选择「收藏当前页 → 收藏此页背景」。插件将背景单独渲染为 PNG，点击缩略图会将其设为当前页的图片背景。渐变与纹理以像素保留，跨尺寸使用时 PowerPoint 会按目标页适配。 |
 | 导入素材 | 用「导入文件」导入 PNG、SVG、PPTX 或 POTX。前两种作为图标插入，后两种作为模板管理。 |
-| 分类、搜索与标星 | 点击分类按钮浏览树形目录，选择父分类可看到下属层级的素材。通过「＋」选择上级分类并创建任意层级的子分类。可按类型、名称或标签筛选，也可切换到「已标星」。卡片上的「⋯」可重命名、移动分类或改标签，「☆」可标星。已标星的组图会出现在功能区「星标组图」。 |
+| 分类、搜索与标星 | 点击「全部分类」在右侧窗格内展开目录。点分类名称即筛选，点左侧箭头展开子分类。选择父分类可查看下属层级的素材，点「全部分类」可清除分类筛选。通过「＋」选择上级分类并创建任意层级的子分类。可按类型、名称或标签筛选，也可切换到「已标星」。卡片上的「⋯」可重命名、移动分类或改标签，「☆」可标星。已标星的组图会出现在功能区「星标组图」。 |
 | 备份与恢复 | 素材保存在 `%LOCALAPPDATA%\IconShapes\library`。使用「⋯ → 打开素材文件夹」查看素材文件和索引，选择「导出整库 ZIP」制作迁移包。可将另一个库合并进来，也可从 ZIP 替换整库。 |
 
 预置目录包含 8 个大类、56 个常用子分类和 228 个细分类。完整列表见[分类名录](./categories.md)。
+
+分类筛选支持与类型、搜索和星标叠加。选择某个素材类型时，分类树优先显示含有该类型素材的分支。切换类型后，已选分类如果没有对应素材，会回到全部分类。可查看[侧栏分类预览](https://github.com/kangweihou522-cmyk/Office/blob/main/ppt-addin/docs/category-inline.png)。
 
 ## 内置素材
 
@@ -53,6 +55,10 @@
 ## 模板精选
 
 新版在原有 370 项入门素材之外加入从 24 份演示文稿整理的图标、图表组图和整页。打开素材库后点「⋯ → 查看模板精选」，也可搜索「模板精选」或原文件名。动画和放映特效已省去，源文件中的静态原生对象保留编辑能力。[模板精选分类和来源](./curated/)
+
+## 新增科研、旗帜和日常物品图标
+
+1.4.0 增加 1,000 个 SVG。七个学科共 342 项，其中动物科学 129 项，包含不同物种以及动物科学示意。另有 245 面国家与地区旗帜、413 项日常物品。用「⋯ → 查看新增图标」集中浏览，或直接查找学科、动物名、国家名、常见物品和具体用途。[新增图标清单](https://github.com/kangweihou522-cmyk/Office/blob/main/ppt-addin/science/inventory.md)
 
 ## 窗格宽度和跨设备迁移
 

@@ -1,0 +1,23 @@
+# Category, Bioicons upstream category, and Chinese label:filename stem.
+细胞学/细胞与细胞器	Cell_types	植物细胞结构:Structure_of_Plant_Cell|动物细胞:simple_cell1|上皮细胞:epithelial_cell|感觉神经元:sensory_neuron|心肌细胞:simple_cardiomyocyte|平滑肌细胞:smooth_muscle_cell_v1|细胞群:cell_group
+细胞学/细胞与细胞器	Intracellular_components	细胞核:nucleus|核孔复合体:Nuclear_pore_complex|线粒体:mitochondria|高尔基体:golgi-2d-1|粗面内质网:endoplasmatic-reticulum-rough|核糖体:ribosome|蛋白酶体:proteasome|中心粒:centriole|微管:microtubule|中间丝:intermediate-filament|肌动蛋白丝:F-actin|染色质:linear_chromatin|核小体:histone_complex
+细胞学/发育与分化	Cell_types	卵母细胞:MII_Oocyte|受精卵:1cell_pn4_zygote|二细胞胚:2c_embryo|四细胞胚:4c_embryo_style1|八细胞胚:8c_embryo|桑椹胚:morula_embryo|早期囊胚:early_blastocyst_embryo|神经前体细胞:Neural_precursors
+细胞学/血细胞	Blood_Immunology	中性粒细胞:neutrophil-granulocyte|嗜酸性粒细胞:eosinophil-granulocyte|嗜碱性粒细胞:basophil-granulocyte|单核细胞:monocyte|巨噬细胞:macrophage|B 淋巴细胞:b-lymphocyte|T 淋巴细胞:t-lymphocyte|红细胞:erythrocyte
+细胞学/细胞膜	Cell_membrane	磷脂分子:Phospholipid|膜受体:receptor
+组织学/上皮组织	Tissues	单层鳞状上皮:epithelium-squamos|复层鳞状上皮:epithel-squamos-stratiedifed|单层立方上皮:epithelium-cell-cuboid|单层柱状上皮:epithelium-cell-column|复层柱状上皮:epithelium-stratified-columnar|假复层柱状上皮:epithel-pseudostratified-columnar|杯状细胞:gobelet-cell-1|纤毛杯状细胞上皮:epithelium-gobelet-cell|间隙连接:gap-junction|紧密连接:tight-junction|桥粒:spot-desmosome
+组织学/结缔与肌组织	Tissues	成纤维细胞:fibroblast-1|纤维细胞:fibrocyte-1|胶原纤维:collagen-1|心肌组织:Cardiac_Myocytes
+组织学/组织切面	Human_physiology	皮肤切面:skin-normal|胃壁分层:stomach-wall|小肠切面:small-intestine-crosssection|肝小叶:liver-lobule|血管横切:vein-crosssection|肌原纤维:muscle-myofibril|平滑肌纤维:smooth-muscle-fiber|胰岛:langerhans-islet-pancreas|动脉毛细血管:capillaries-2
+组织学/显微器材	Lab_apparatus	载玻片:glassslideflat|光学显微镜:microscope|体视显微镜:microscope-stereo|扫描电子显微镜:scanning-electron-microscope-sem|透射电子显微镜:transmission-electron-microscope-tem
+饲料科学/谷物与豆科原料	Plants_Algae	饲用玉米植株:Zea_mays_cartoon|大豆植株:Soybean_cartoon|小麦穗:wheat|燕麦:Oat|黑麦:Rye|水稻植株:Rice_cartoon|白豆:white-beans
+生物学/遗传与分子	Nucleic_acids	DNA 双螺旋:DNA_double_helix|RNA 示意:rna|转运 RNA:tRNA_secondary_structure|腺嘌呤:adenine|鸟嘌呤:guanine|胞嘧啶:cytosine|胸腺嘧啶:thymine|尿嘧啶:uracil|ATP:atp|ADP:adp
+生物学/遗传与分子	Genetics	染色体:Chromosome|核型图:Karyotype|等臂染色体:Isochromosome
+生物学/遗传与分子	Intracellular_components	蛋白质一级结构:Protein_primary_structure|蛋白质二级结构:Protein_secondary_structure|蛋白质三级结构:Protein_tertiary_structure|蛋白质四级结构:Protein_quaternary_structure
+生物学/植物与生态	Plants_Algae	双子叶幼苗:DicotSeedling|叶片:Leaf|浮萍:Lemna|银杏:Ginkgo|蕨类:Fern_palm|拟南芥:Arabidopsis_thaliana|拟南芥花:Arabidopsis_Flower|水稻根横切:Rice_Root_Anatomy|苔藓配子体:Moss_Gametophore|原丝体:Moss_Protonema|捕虫囊:Utricularia_trap|团藻:volvox
+生信/数据文件和流程	Chemo-_and_Bioinformatics	FASTQ 文件:single_fastq|BAM 文件:single_bam|VCF 文件组:multiple_vcf|网络关系图:Network|分析流程图:metromap_style_pipeline_workflow_components
+生信/统计与可视化	Chemo-_and_Bioinformatics	差异表达火山图:differential_gene_expression_sig_cutoff|混淆矩阵:TP_FP_TN_FN|召回率:recall|精确率:precision
+生信/统计与可视化	Scientific_graphs	热图:heatmap|降维示意:Dimensionality_reduction|单细胞 UMAP:SingleCell_Clustering_DataReduction_UMAP|离群点:Outlier|高斯分布:gauss-curve
+生信/统计与可视化	Genomics	连锁不平衡区块:LD_block
+医学/解剖与器官	Human_physiology	心脏正面:heart-front|心脏剖面:heart-cross-section-2|心脏瓣膜:heart-valves|肺部:healthy-lung|肝脏:healthy_liver|肾脏:kidney-1|胰腺:pancreas|脾脏:spleen-1|胃:stomach|消化系统:digestive-system|小肠:small-intestine|大脑:brain-1|眼球剖面:eye-crosssection|耳部结构:Ear_structure|成人牙齿:teeth-adult|乳牙:teeth-child|肌腱:muscle-tendon|视网膜:retina|声带:vocal-chord-rest|鼻旁窦:paranasal-sinus-head|手部骨骼:Anterior_view_of_bones_of_right_hand|足部骨骼:Dorsal_view_of_bones_of_right_foot
+医学/生理与检查	Human_physiology	心电图:electrocardiogram-ecg|肺循环:pulmonary-circulation|肠蠕动:peristalsis|嗅球:olfactory-bulb|正常屈光:eye-normal-vision|近视:short-sighted-eye|远视:long-sighted-eye|散光:astigmatic-eye|软膏:ointment|吸入器:inhaler|滴眼液:eye-drop
+医学/生理与检查	Tissues	肾单位:nephron_2d
+动物科学/科研与物种	Animals	比格犬:dog_beagle|实验用成年大鼠:rat-adult|豚鼠:guineapig-red|实验小鼠:mouse-gray|斑马鱼:Zebrafish_detailled|鱼类骨骼:fish_skeleton|绿水螅:green_Hydra_viridissima|被囊动物:tunicates|美洲鲎:adult_female_Atlantic_horseshoe_crab|海星:Blue_bat_seastar|硬壳蛤:Asiatic_hard_clam|成年蟋蟀:cricket_male_adult_brown_body_-_black_eye|绿安乐蜥:lizard_reptile_anole|蜂王:honey_bee_queen_illustration|蜜蜂蛹:honey_bee_pupa|家蚕:marked_silkworm|跳虫:springtail|蚜虫:peach_aphid|陆生蜗牛:snail

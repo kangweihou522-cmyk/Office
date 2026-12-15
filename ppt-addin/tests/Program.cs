@@ -128,6 +128,25 @@ namespace IconShapes
                 "upgrading adds the new edition and keeps previously collected items");
             Check(existing.InstallStarter(2, () => throw new Exception("already installed")) == 0,
                 "curated edition is installed only once");
+
+            var expanded = Path.Combine(AppContext.BaseDirectory, "ScienceLibrary.zip");
+            var newCount = existing.InstallStarter(3, () => File.OpenRead(expanded));
+            var library = existing.Read();
+            var tree = new CategoryTree(library.Categories);
+            var icons = library.Assets.Where(asset => asset.Tags.Contains("扩充图标")).ToArray();
+            var counts = icons.GroupBy(asset => tree.Path(asset.CategoryId).Split('/')[1].Trim())
+                .ToDictionary(group => group.Key, group => group.Count());
+            Check(icons.Length == newCount && newCount > 800 &&
+                icons.All(asset => asset.Kind == AssetKind.Icon && asset.Extension == ".svg"),
+                "the new edition installs the complete vector icon expansion");
+            Check(counts.TryGetValue("日常物品", out var daily) && daily >= 200 &&
+                counts.TryGetValue("国旗与地区旗帜", out var flags) && flags >= 195 &&
+                new[] { "细胞学", "组织学", "饲料科学", "生物学", "生信", "医学", "动物科学" }.All(counts.ContainsKey),
+                "the expansion includes national flags, distinct daily items and all seven scientific fields");
+            Check(library.StarterEdition == 3 && library.Assets.Count == total + 371 + newCount &&
+                existing.InstallStarter(3, () => throw new Exception("already installed")) == 0 &&
+                library.Assets.Single(a => a.Id == preserved.Id).Starred,
+                "the upgrade preserves the earlier editions and retained collections without duplicating icons");
         }
 
         private static void VerifyPortableLibrary(string folder)

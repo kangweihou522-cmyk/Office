@@ -4,7 +4,7 @@
     <AssemblyName>IconShapes</AssemblyName>
     <RootNamespace>IconShapes</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
@@ -24,5 +24,6 @@
     <EmbeddedResource Include="Ribbon.xml" />
     <EmbeddedResource Include="../starter/StarterLibrary.zip" LogicalName="IconShapes.StarterLibrary.zip" />
     <EmbeddedResource Include="../curated/CuratedLibrary.zip" LogicalName="IconShapes.CuratedLibrary.zip" />
+    <EmbeddedResource Include="../science/ScienceLibrary.zip" LogicalName="IconShapes.ScienceLibrary.zip" />
   </ItemGroup>
 </Project>

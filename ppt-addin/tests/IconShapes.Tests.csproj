@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../science/ScienceLibrary.zip" Link="ScienceLibrary.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../curated/CuratedLibrary.zip" Link="CuratedLibrary.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../starter/StarterLibrary.zip" Link="StarterLibrary.zip" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../src/PackedParts.cs" Link="PackedParts.cs" />
