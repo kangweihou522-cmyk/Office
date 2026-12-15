@@ -308,7 +308,13 @@ namespace IconShapes
         {
             if (store != null) return;
             var library = LibraryStore.ForCurrentUser();
-            StarterContent.Install(library);
+            var previousCursor = Cursor.Current;
+            try
+            {
+                Cursor.Current = Cursors.WaitCursor;
+                StarterContent.Install(library);
+            }
+            finally { Cursor.Current = previousCursor; }
             powerPoint = new PowerPointAssets(app, library);
             store = library;
         }

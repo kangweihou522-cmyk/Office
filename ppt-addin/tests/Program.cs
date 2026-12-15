@@ -81,6 +81,7 @@ namespace IconShapes
             VerifyLegacy(folder.Path);
             VerifyRibbonMenus();
             VerifyPortableLibrary(folder.Path);
+            VerifyCuratedLibrary(folder.Path);
             VerifyTemplateMerge(folder.Path);
 
             var unsafeArchive = Path.Combine(folder.Path, "bad.zip");
@@ -100,6 +101,33 @@ namespace IconShapes
             }, (file, _) => File.WriteAllText(file, "missing preview")), "incomplete capture does not commit");
             Check(store.Read().Assets.Count == catalog.Assets.Count, "failed capture leaves catalog intact");
             return 0;
+        }
+
+        private static void VerifyCuratedLibrary(string folder)
+        {
+            var starter = Path.Combine(AppContext.BaseDirectory, "StarterLibrary.zip");
+            var curated = Path.Combine(AppContext.BaseDirectory, "CuratedLibrary.zip");
+            var clean = new LibraryStore(Path.Combine(folder, "curated-clean"));
+            clean.InstallStarter(1, () => File.OpenRead(starter));
+            var total = clean.InstallStarter(2, () => File.OpenRead(curated));
+            var items = clean.Read();
+            Check(total > 1500 && items.Assets.Count == total + 370 && items.StarterEdition == 2,
+                "clean installation carries both libraries");
+            Check(items.Assets.Any(a => a.Tags.Contains("模板精选") && a.Kind == AssetKind.Icon && a.Extension == ".pptx") &&
+                items.Assets.Any(a => a.Tags.Contains("模板精选") && a.Kind == AssetKind.Group) &&
+                items.Categories.Any(category => category.Name == "太空天体" || category.Name == "教育校园"),
+                "curated icons and diagram groups use explicit category branches");
+
+            var existing = new LibraryStore(Path.Combine(folder, "curated-upgrade"));
+            existing.InstallStarter(1, () => File.OpenRead(starter));
+            var preserved = Save(existing, "用户已有组图", AssetKind.Group, Category.Unsorted);
+            existing.Edit(preserved.Id, asset => { asset.Starred = true; asset.Tags = "迁移测试"; });
+            Check(existing.InstallStarter(2, () => File.OpenRead(curated)) == total &&
+                existing.Read().Assets.Single(a => a.Id == preserved.Id).Starred &&
+                existing.Read().Assets.Count == total + 371,
+                "upgrading adds the new edition and keeps previously collected items");
+            Check(existing.InstallStarter(2, () => throw new Exception("already installed")) == 0,
+                "curated edition is installed only once");
         }
 
         private static void VerifyPortableLibrary(string folder)

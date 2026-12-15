@@ -1,3 +1,4 @@
 **/bin/
 **/obj/
 ppt-addin/dist/
+**/__pycache__/

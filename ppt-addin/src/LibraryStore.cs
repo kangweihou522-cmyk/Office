@@ -352,14 +352,17 @@ namespace IconShapes
             Catalog catalog;
             using (var reader = index.Open()) catalog = (Catalog)Serializer().ReadObject(reader);
             Validate(catalog);
-            if (entries.Count != checked(1 + 2 * catalog.Assets.Count))
+            var packed = PackedParts.Read(entries, catalog);
+            if (packed == null && entries.Count != checked(1 + 2 * catalog.Assets.Count))
                 throw new InvalidDataException("素材包中的文件与索引不符。");
             foreach (var asset in catalog.Assets)
             {
                 var id = asset.Id.ToString("N");
                 var folder = AssetPath(staging, asset);
                 Directory.CreateDirectory(folder);
-                Extract(entries, id + "/asset" + asset.Extension, DataPath(folder, asset));
+                var payload = DataPath(folder, asset);
+                if (packed == null || !packed.Expand(id, payload))
+                    Extract(entries, id + "/asset" + asset.Extension, payload);
                 Extract(entries, id + "/preview.png", PreviewPath(folder, asset));
             }
             return catalog;

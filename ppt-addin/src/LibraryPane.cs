@@ -149,6 +149,8 @@ namespace IconShapes
             manage.Margin = new Padding(5, 4, 0, 5);
             manage.AccessibleName = "素材库管理";
             tips.SetToolTip(manage, "素材库管理");
+            libraryActions.Items.Add("查看模板精选", null, (_, __) => ResetFilters(curated: true));
+            libraryActions.Items.Add(new ToolStripSeparator());
             libraryActions.Items.Add("打开素材文件夹", null, (_, __) => ShowFolder());
             libraryActions.Items.Add("导出整库 ZIP…", null, (_, __) => Backup());
             libraryActions.Items.Add("导入整库并合并…", null, (_, __) => ImportLibrary(false));
@@ -328,16 +330,16 @@ namespace IconShapes
             UpdateCards();
         }
 
-        private void ResetFilters()
+        private void ResetFilters(bool curated = false)
         {
             updating = true;
             try
             {
-                search.Clear();
+                search.Text = curated ? "模板精选" : "";
                 searchDelay.Stop();
                 activeCategory = null;
                 kinds.SelectedIndex = 0;
-                SetScope(Scope.All);
+                SetScope(curated ? Scope.BuiltIn : Scope.All);
                 UpdateCategoryLabel();
             }
             finally { updating = false; }

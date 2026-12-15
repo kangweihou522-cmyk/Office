@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 
 namespace IconShapes
@@ -7,9 +6,15 @@ namespace IconShapes
     {
         public static int Install(LibraryStore library)
         {
-            return library.InstallStarter(1, () =>
-                typeof(StarterContent).Assembly.GetManifestResourceStream("IconShapes.StarterLibrary.zip")
-                ?? throw new IOException("安装包中缺少内置素材库。"));
+            var original = library.InstallStarter(1, () => OpenPackage("IconShapes.StarterLibrary.zip"));
+            var curated = library.InstallStarter(2, () => OpenPackage("IconShapes.CuratedLibrary.zip"));
+            return original + curated;
+        }
+
+        private static Stream OpenPackage(string name)
+        {
+            return typeof(StarterContent).Assembly.GetManifestResourceStream(name)
+                ?? throw new IOException("安装包中缺少内置素材库。");
         }
     }
 }

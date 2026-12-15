@@ -6,7 +6,7 @@
 
 需要 Windows 10 或 11、.NET Framework 4.8 或 4.8.1，以及安装在本机的 Microsoft PowerPoint。推荐 Microsoft 365 桌面版，支持 32 位和 64 位 Office 注册。SVG 导入依赖 PowerPoint 自身的 SVG 支持。
 
-1. 下载 [IconShapes-Windows.zip](https://raw.githubusercontent.com/kangweihou522-cmyk/Office/main/ppt-addin/downloads/v1.2.0/IconShapes-Windows.zip) 并完整解压。可在同一目录查看 [SHA-256 校验值](./downloads/v1.2.0/SHA256SUMS.txt)。
+1. 下载 [IconShapes-Windows.zip](https://raw.githubusercontent.com/kangweihou522-cmyk/Office/main/ppt-addin/downloads/v1.3.0/IconShapes-Windows.zip) 并完整解压。可在同一目录查看 [SHA-256 校验值](./downloads/v1.3.0/SHA256SUMS.txt)。
 2. 保存文稿，退出 PowerPoint。双击解压后的 `IconShapes.Setup.exe`，确认安装。
 3. 打开 PowerPoint 和任意演示文稿。在「视图」旁找到「图标形状系列」，点击「素材库」即可打开右侧窗格。
 
@@ -49,6 +49,10 @@
 | 五页模板 | 8 | 项目启动、季度经营回顾、产品发布、培训、市场调研、项目验收、品牌提案和会议工作计划 |
 
 底层图标来自 [Lucide](https://lucide.dev/)，按场景加入中文名、配色和标签。组图、整页和模板中的文字、数值与形状均为原生 PowerPoint 对象。完整清单和可独立导入的预置素材库见 [内置素材说明](./starter/)。
+
+## 模板精选
+
+新版在原有 370 项入门素材之外加入从 24 份演示文稿整理的图标、图表组图和整页。打开素材库后点「⋯ → 查看模板精选」，也可搜索「模板精选」或原文件名。动画和放映特效已省去，源文件中的静态原生对象保留编辑能力。[模板精选分类和来源](./curated/)
 
 ## 窗格宽度和跨设备迁移
 
