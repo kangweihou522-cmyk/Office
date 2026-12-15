@@ -21,7 +21,8 @@ namespace IconShapes
     {
         [DataMember] public Guid Id { get; set; } = Guid.NewGuid();
         [DataMember] public string Name { get; set; }
-        [DataMember] public string Category { get; set; }
+        [DataMember(Name = "Category", EmitDefaultValue = false)] public string LegacyCategory { get; set; }
+        [DataMember] public Guid CategoryId { get; set; } = Category.Unsorted;
         [DataMember] public string Tags { get; set; } = "";
         [DataMember] public AssetKind Kind { get; set; }
         [DataMember] public string Extension { get; set; } = ".pptx";
@@ -34,8 +35,10 @@ namespace IconShapes
     [DataContract]
     internal sealed class Catalog
     {
-        [DataMember] public int Schema { get; set; } = 1;
-        [DataMember] public List<string> Categories { get; set; } = new List<string> { "未分类" };
+        [DataMember] public int Schema { get; set; } = 2;
+        [DataMember(Name = "Categories", EmitDefaultValue = false)] public List<string> LegacyCategories { get; set; }
+        [DataMember(Name = "CategoryTree")] public List<Category> Categories { get; set; } =
+            new List<Category> { new Category { Id = Category.Unsorted, Name = "未分类" } };
         [DataMember] public List<Asset> Assets { get; set; } = new List<Asset>();
     }
 
@@ -63,17 +66,21 @@ namespace IconShapes
             using (Lock()) return Load(root);
         }
 
-        public string AddCategory(string name)
+        public Guid AddCategory(string name, Guid? parent = null)
         {
             name = Required(name);
             using (Lock())
             {
                 var catalog = Load(root);
-                var existing = catalog.Categories.FirstOrDefault(x => x.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (existing != null) return existing;
-                catalog.Categories.Add(name);
+                if (parent.HasValue && catalog.Categories.All(x => x.Id != parent.Value))
+                    throw new InvalidDataException("上级分类不存在。");
+                var existing = catalog.Categories.FirstOrDefault(x =>
+                    x.Parent == parent && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (existing != null) return existing.Id;
+                var category = new Category { Id = Guid.NewGuid(), Name = name, Parent = parent };
+                catalog.Categories.Add(category);
                 WriteIndex(catalog, root);
-                return name;
+                return category.Id;
             }
         }
 
@@ -89,7 +96,6 @@ namespace IconShapes
                 using (Lock())
                 {
                     var catalog = Load(root);
-                    asset.Category = CanonicalCategory(catalog, asset.Category);
                     if (asset.Previous != Guid.Empty)
                     {
                         var previous = catalog.Assets.Single(a => a.Id == asset.Previous && a.Kind == AssetKind.Template);
@@ -124,7 +130,6 @@ namespace IconShapes
                 var catalog = Load(root);
                 var asset = catalog.Assets.Single(a => a.Id == id);
                 edit(asset);
-                asset.Category = CanonicalCategory(catalog, asset.Category);
                 Validate(catalog);
                 WriteIndex(catalog, root);
             }
@@ -231,7 +236,12 @@ namespace IconShapes
         private static Catalog Load(string path)
         {
             var index = Path.Combine(path, IndexName);
-            if (!File.Exists(index)) return new Catalog();
+            if (!File.Exists(index))
+            {
+                var catalog = new Catalog();
+                CategoryPresets.AddTo(catalog);
+                return catalog;
+            }
             using (var file = File.OpenRead(index))
             {
                 var catalog = (Catalog)Serializer().ReadObject(file);
@@ -269,13 +279,6 @@ namespace IconShapes
             return asset.Id;
         }
 
-        private static string CanonicalCategory(Catalog catalog, string value)
-        {
-            value = Required(value);
-            return catalog.Categories.FirstOrDefault(x => x.Equals(value, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidDataException("分类不存在。");
-        }
-
         private static string Required(string value)
         {
             value = value?.Trim();
@@ -285,17 +288,16 @@ namespace IconShapes
 
         private static void Validate(Catalog catalog)
         {
-            if (catalog?.Schema != 1 || catalog.Categories == null || catalog.Assets == null ||
-                !catalog.Categories.Contains("未分类") ||
-                catalog.Categories.Any(string.IsNullOrWhiteSpace) ||
-                catalog.Categories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != catalog.Categories.Count)
-                throw new InvalidDataException("素材库索引无效。");
+            CategoryTree.Upgrade(catalog);
+            if (catalog.Schema != 2)
+                throw new InvalidDataException("此版本无法读取该素材库。");
+            var categoryIds = CategoryTree.Validate(catalog.Categories);
             var ids = new Dictionary<Guid, Asset>();
             foreach (var asset in catalog.Assets)
             {
                 if (asset == null || asset.Id == Guid.Empty || ids.ContainsKey(asset.Id) ||
                     !Enum.IsDefined(typeof(AssetKind), asset.Kind) ||
-                    string.IsNullOrWhiteSpace(asset.Name) || !catalog.Categories.Contains(asset.Category) ||
+                    string.IsNullOrWhiteSpace(asset.Name) || !categoryIds.Contains(asset.CategoryId) ||
                     !ValidExtension(asset) || asset.Version < 1 ||
                     (asset.Kind == AssetKind.Layout && asset.LayoutIndex < 1) ||
                     (asset.Previous != Guid.Empty && (asset.Kind != AssetKind.Template ||

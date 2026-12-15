@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -13,226 +14,414 @@ namespace IconShapes
     [ClassInterface(ClassInterfaceType.AutoDispatch)]
     public sealed class LibraryPane : UserControl
     {
-        private readonly TextBox search = new TextBox { Dock = DockStyle.Fill, AccessibleName = "按名称或标签搜索" };
-        private readonly ComboBox kinds = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "素材类型" };
-        private readonly ComboBox categories = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "分类筛选" };
-        private readonly ListView tiles = new ListView
+        private readonly TextBox search = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, AccessibleName = "按名称或标签搜索" };
+        private readonly ComboBox kinds = new ComboBox
         {
-            Dock = DockStyle.Fill, View = View.LargeIcon, MultiSelect = false, ShowItemToolTips = true,
-            AccessibleName = "素材。单击或按 Enter 使用。"
+            Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList,
+            FlatStyle = FlatStyle.Flat, AccessibleName = "素材类型"
         };
+        private readonly Button category = PaneStyle.Button("全部分类  ▾");
+        private readonly Button all = PaneStyle.Button("全部素材");
+        private readonly Button stars = PaneStyle.Button("★  已标星");
+        private readonly Button clear = PaneStyle.Button("清除筛选");
+        private readonly Label count = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = PaneStyle.Hint };
+        private readonly Label emptyText = new Label { Dock = DockStyle.Top, Height = 64, TextAlign = ContentAlignment.MiddleCenter, ForeColor = PaneStyle.Hint };
+        private readonly Panel empty = new Panel { Dock = DockStyle.Fill };
+        private readonly FlowLayoutPanel cards = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, Margin = Padding.Empty
+        };
+        private readonly ToolTip tips = new ToolTip();
+        private readonly Timer searchDelay = new Timer { Interval = 120 };
         private readonly ContextMenuStrip actions = new ContextMenuStrip();
-        private readonly Label count = new Label { Dock = DockStyle.Fill, AutoSize = true };
+        private readonly ContextMenuStrip libraryActions = new ContextMenuStrip();
+        private readonly Image searchIcon = Glyphs.Create(Glyph.Search, PaneStyle.Hint, 16);
+        private readonly Image moreIcon = Glyphs.Create(Glyph.More, PaneStyle.Hint, 18);
+        private readonly Image plusIcon = Glyphs.Create(Glyph.Plus, PaneStyle.Accent, 16);
+        private readonly Font headingFont;
+        private readonly Font bodyFont;
         private LibraryStore store;
         private Action<Action> run;
         private Action<Asset, bool> use;
+        private Action<Guid?> import;
         private Action changed;
         private Catalog catalog;
-        private bool refreshing;
+        private CategoryTree tree;
+        private Guid? activeCategory;
+        private bool starredOnly;
+        private bool updating;
 
         public LibraryPane()
         {
+            AutoScaleDimensions = new SizeF(96, 96);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            bodyFont = new Font(SystemFonts.MessageBoxFont.FontFamily, 9f);
+            headingFont = new Font(bodyFont.FontFamily, 14f, FontStyle.Bold);
+            Font = bodyFont;
+            BackColor = PaneStyle.Surface;
+            ForeColor = PaneStyle.Ink;
             var panel = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = new Padding(8)
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(12, 8, 12, 8)
             };
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            for (var row = 0; row < 6; row++)
-                panel.RowStyles.Add(new RowStyle(row == 4 ? SizeType.Percent : SizeType.AutoSize, 100));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            foreach (var height in new[] { 43, 41, 36, 42, 28 })
+                panel.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            AddFullRow(panel, new Label { Text = "按名称或标签搜索", AutoSize = true }, 0);
-            AddFullRow(panel, search, 1);
-            panel.Controls.Add(kinds, 0, 2);
-            panel.Controls.Add(categories, 1, 2);
-            AddFullRow(panel, Toolbar(), 3);
-            AddFullRow(panel, tiles, 4);
-            AddFullRow(panel, count, 5);
+            panel.Controls.Add(Header(), 0, 0);
+            panel.Controls.Add(SearchBar(), 0, 1);
+            panel.Controls.Add(ScopeBar(), 0, 2);
+            panel.Controls.Add(Filters(), 0, 3);
+            panel.Controls.Add(count, 0, 4);
+            var results = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+            var emptyActions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, FlowDirection = FlowDirection.LeftToRight };
+            clear.AutoSize = true;
+            clear.Click += (_, __) => ResetFilters();
+            emptyActions.Controls.Add(clear);
+            empty.Controls.Add(emptyActions);
+            empty.Controls.Add(emptyText);
+            results.Controls.Add(cards);
+            results.Controls.Add(empty);
+            panel.Controls.Add(results, 0, 5);
             Controls.Add(panel);
 
             kinds.Items.Add("全部类型");
             foreach (AssetKind kind in Enum.GetValues(typeof(AssetKind))) kinds.Items.Add(Prompts.KindName(kind));
             kinds.SelectedIndex = 0;
-            search.TextChanged += (_, __) => UpdateTiles();
-            kinds.SelectedIndexChanged += (_, __) => UpdateTiles();
-            categories.SelectedIndexChanged += (_, __) => UpdateTiles();
-            tiles.ItemActivate += (_, __) => UseSelected();
-            tiles.Activation = ItemActivation.OneClick;
-            tiles.ContextMenuStrip = actions;
-            actions.Opening += (_, e) =>
-            {
-                actions.Items.Clear();
-                if (Selected == null) { e.Cancel = true; return; }
-                if (Selected.Kind == AssetKind.Master)
-                    actions.Items.Add("导入母版到当前 PPT", null, (_, __) => UseSelected(true));
-                actions.Items.Add("重命名、移动分类或编辑标签", null, (_, __) => EditSelected());
-                actions.Items.Add(Selected.Starred ? "取消标星" : "标星", null, (_, __) => ToggleStar());
-            };
+            kinds.SelectedIndexChanged += (_, __) => UpdateCards();
+            category.Click += (_, __) => ChooseCategory();
+            all.Click += (_, __) => SetStars(false);
+            stars.Click += (_, __) => SetStars(true);
+            search.TextChanged += (_, __) => { searchDelay.Stop(); searchDelay.Start(); };
+            searchDelay.Tick += (_, __) => { searchDelay.Stop(); UpdateCards(); };
+            cards.SizeChanged += (_, __) => LayoutCards();
+            SetStars(false);
         }
 
-        internal void Initialize(LibraryStore library, Action<Action> runAction, Action<Asset, bool> useAsset, Action refresh)
+        internal Guid? ActiveCategory => activeCategory;
+
+        internal void Initialize(LibraryStore library, Action<Action> runAction, Action<Asset, bool> useAsset,
+            Action<Guid?> importAsset, Action refresh)
         {
             store = library;
             run = runAction;
             use = useAsset;
+            import = importAsset;
             changed = refresh;
         }
 
-        private static void AddFullRow(TableLayoutPanel panel, Control control, int row)
+        private Control Header()
         {
-            panel.Controls.Add(control, 0, row);
-            panel.SetColumnSpan(control, 2);
+            var bar = Row();
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 65));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
+            var title = new Label
+            {
+                Text = "素材库", Font = headingFont, Dock = DockStyle.Fill,
+                Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft
+            };
+            var add = PaneStyle.Button("导入", true);
+            add.Dock = DockStyle.Fill;
+            add.Margin = new Padding(0, 4, 0, 5);
+            add.AccessibleName = "导入素材文件";
+            add.Click += (_, __) => run?.Invoke(() => import(activeCategory));
+            var manage = PaneStyle.Button("");
+            manage.Image = moreIcon;
+            manage.Dock = DockStyle.Fill;
+            manage.Margin = new Padding(5, 4, 0, 5);
+            manage.AccessibleName = "素材库管理";
+            tips.SetToolTip(manage, "素材库管理");
+            libraryActions.Items.Add("新建分类…", null, (_, __) => NewCategory());
+            libraryActions.Items.Add(new ToolStripSeparator());
+            libraryActions.Items.Add("备份素材库…", null, (_, __) => Backup());
+            libraryActions.Items.Add("恢复素材库…", null, (_, __) => Restore());
+            manage.Click += (_, __) => libraryActions.Show(manage, new Point(0, manage.Height));
+            bar.Controls.Add(title, 0, 0);
+            bar.Controls.Add(add, 1, 0);
+            bar.Controls.Add(manage, 2, 0);
+            return bar;
         }
 
-        private Control Toolbar()
+        private Control SearchBar()
         {
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, Padding = new Padding(0, 3, 0, 3) };
-            AddButton(buttons, "新分类", NewCategory);
-            AddButton(buttons, "备份", Backup);
-            AddButton(buttons, "恢复", Restore);
-            return buttons;
+            var bar = Row();
+            bar.Margin = new Padding(0, 2, 0, 5);
+            bar.Padding = new Padding(3, 1, 3, 1);
+            bar.BackColor = Color.White;
+            bar.CellBorderStyle = TableLayoutPanelCellBorderStyle.None;
+            bar.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, bar.ClientRectangle,
+                search.Focused ? PaneStyle.Accent : PaneStyle.Edge, ButtonBorderStyle.Solid);
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 28));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 25));
+            var icon = new PictureBox { Image = searchIcon, SizeMode = PictureBoxSizeMode.CenterImage, Dock = DockStyle.Fill, Margin = Padding.Empty };
+            icon.Click += (_, __) => search.Focus();
+            var input = new Panel { Dock = DockStyle.Fill, Margin = new Padding(1, 7, 0, 0) };
+            var placeholder = new Label
+            {
+                Text = "搜索名称或标签", Dock = DockStyle.Fill, ForeColor = PaneStyle.Hint,
+                BackColor = Color.White, AutoEllipsis = true
+            };
+            input.Controls.Add(search);
+            input.Controls.Add(placeholder);
+            placeholder.Click += (_, __) => search.Focus();
+            var erase = PaneStyle.Button("×");
+            erase.AccessibleName = "清除搜索";
+            erase.Margin = Padding.Empty;
+            erase.Dock = DockStyle.Fill;
+            PaneStyle.SetButton(erase, Color.White, PaneStyle.Hint, Color.White);
+            erase.Click += (_, __) => { search.Clear(); search.Focus(); };
+            void Sync()
+            {
+                placeholder.Visible = !search.Focused && search.TextLength == 0;
+                if (placeholder.Visible) placeholder.BringToFront();
+                erase.Visible = search.TextLength != 0;
+                bar.Invalidate();
+            }
+            search.GotFocus += (_, __) => Sync();
+            search.LostFocus += (_, __) => Sync();
+            search.TextChanged += (_, __) => Sync();
+            search.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode != Keys.Escape || search.TextLength == 0) return;
+                search.Clear();
+                e.SuppressKeyPress = true;
+            };
+            bar.Controls.Add(icon, 0, 0);
+            bar.Controls.Add(input, 1, 0);
+            bar.Controls.Add(erase, 2, 0);
+            Sync();
+            return bar;
         }
 
-        private static void AddButton(Control container, string text, Action action)
+        private Control ScopeBar()
         {
-            var button = new Button { Text = text, AutoSize = true };
-            button.Click += (_, __) => action();
-            container.Controls.Add(button);
+            var bar = Row();
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            all.Dock = stars.Dock = DockStyle.Fill;
+            all.Margin = new Padding(0, 0, 3, 3);
+            stars.Margin = new Padding(3, 0, 0, 3);
+            bar.Controls.Add(all, 0, 0);
+            bar.Controls.Add(stars, 1, 0);
+            return bar;
+        }
+
+        private Control Filters()
+        {
+            var bar = Row();
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
+            var picker = new Panel { BackColor = Color.White, Dock = DockStyle.Fill, Margin = new Padding(0, 5, 4, 4) };
+            picker.Padding = new Padding(3, 5, 2, 0);
+            picker.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, picker.ClientRectangle, PaneStyle.Edge, ButtonBorderStyle.Solid);
+            kinds.Margin = Padding.Empty;
+            picker.Controls.Add(kinds);
+            category.Dock = DockStyle.Fill;
+            category.Margin = new Padding(1, 5, 1, 4);
+            category.AccessibleName = "按多级分类筛选";
+            var add = PaneStyle.Button("");
+            add.Image = plusIcon;
+            add.Dock = DockStyle.Fill;
+            add.Margin = new Padding(4, 5, 0, 4);
+            add.AccessibleName = "新建分类";
+            tips.SetToolTip(add, "新建分类，可选择上级");
+            add.Click += (_, __) => NewCategory();
+            bar.Controls.Add(picker, 0, 0);
+            bar.Controls.Add(category, 1, 0);
+            bar.Controls.Add(add, 2, 0);
+            return bar;
+        }
+
+        private static TableLayoutPanel Row() => new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, RowCount = 1, Margin = Padding.Empty,
+            RowStyles = { new RowStyle(SizeType.Percent, 100) }
+        };
+
+        private void SetStars(bool value)
+        {
+            starredOnly = value;
+            var selected = value ? stars : all;
+            var other = value ? all : stars;
+            PaneStyle.SetButton(selected, PaneStyle.AccentWash, PaneStyle.Accent, PaneStyle.Accent);
+            PaneStyle.SetButton(other, Color.White, PaneStyle.Ink, PaneStyle.Edge);
+            UpdateCards();
         }
 
         internal void RefreshLibrary()
         {
             catalog = store.Read();
-            var selected = categories.SelectedIndex > 0 ? (string)categories.SelectedItem : null;
-            refreshing = true;
-            try
-            {
-                categories.Items.Clear();
-                categories.Items.Add("全部分类");
-                foreach (var category in catalog.Categories.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase))
-                    categories.Items.Add(category);
-                categories.SelectedIndex = selected != null && categories.Items.Contains(selected)
-                    ? categories.Items.IndexOf(selected) : 0;
-            }
-            finally { refreshing = false; }
-            UpdateTiles();
+            tree = new CategoryTree(catalog.Categories);
+            if (activeCategory.HasValue && catalog.Categories.All(node => node.Id != activeCategory.Value))
+                activeCategory = null;
+            UpdateCategoryLabel();
+            UpdateCards(preserveScroll: true);
         }
 
-        private void UpdateTiles()
+        private void UpdateCategoryLabel()
         {
-            if (refreshing || catalog == null) return;
-            var query = search.Text.Trim();
-            var kind = kinds.SelectedIndex - 1;
-            var category = categories.SelectedIndex > 0 ? (string)categories.SelectedItem : null;
-            var visible = catalog.Assets.Where(a =>
-                (kind < 0 || (int)a.Kind == kind) &&
-                (category == null || a.Category == category) &&
-                (Contains(a.Name, query) || Contains(a.Tags, query)))
-                .OrderByDescending(a => a.Starred).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ThenByDescending(a => a.Version).ToArray();
+            var selected = catalog.Categories.FirstOrDefault(item => item.Id == activeCategory);
+            category.Text = (selected?.Name ?? "全部分类") + "  ▾";
+            tips.SetToolTip(category, selected == null ? "全部分类" : tree.Path(selected.Id));
+        }
 
-            var current = Selected?.Id;
-            var images = new ImageList { ImageSize = new Size(96, 64), ColorDepth = ColorDepth.Depth32Bit };
-            var previousImages = tiles.LargeImageList;
-            tiles.BeginUpdate();
+        private void ChooseCategory()
+        {
+            if (catalog == null || !Prompts.ChooseCategory(catalog, activeCategory, "筛选素材分类", "全部分类",
+                this, out var selected)) return;
+            activeCategory = selected;
+            UpdateCategoryLabel();
+            UpdateCards();
+        }
+
+        private void ResetFilters()
+        {
+            updating = true;
             try
             {
-                tiles.Items.Clear();
-                tiles.LargeImageList = images;
+                search.Clear();
+                searchDelay.Stop();
+                activeCategory = null;
+                kinds.SelectedIndex = 0;
+                SetStars(false);
+                UpdateCategoryLabel();
+            }
+            finally { updating = false; }
+            UpdateCards();
+        }
+
+        private void UpdateCards(bool preserveScroll = false)
+        {
+            if (updating || catalog == null) return;
+            var query = search.Text.Trim();
+            var kind = kinds.SelectedIndex - 1;
+            var visible = catalog.Assets.Where(asset =>
+                (!starredOnly || asset.Starred) &&
+                (kind < 0 || (int)asset.Kind == kind) &&
+                tree.Contains(asset.CategoryId, activeCategory) &&
+                (Matches(asset.Name, query) || Matches(asset.Tags, query)))
+                .OrderByDescending(asset => asset.Starred).ThenBy(asset => asset.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenByDescending(asset => asset.Version).ToArray();
+
+            var previousOffset = preserveScroll ? -cards.AutoScrollPosition.Y : 0;
+            cards.SuspendLayout();
+            try
+            {
+                foreach (var card in cards.Controls.Cast<Control>().ToArray())
+                {
+                    card.Dispose();
+                }
                 foreach (var asset in visible)
                 {
-                    var item = new ListViewItem((asset.Starred ? "★ " : "") + Prompts.DisplayName(asset))
-                    {
-                        Tag = asset,
-                        ToolTipText = Prompts.DisplayName(asset) + "\n" + Prompts.KindName(asset.Kind) + " · " + asset.Category +
-                            (string.IsNullOrEmpty(asset.Tags) ? "" : "\n" + asset.Tags)
-                    };
-                    using (var frame = Thumbnail(asset))
-                    {
-                        images.Images.Add(frame);
-                        // ImageList copies the bitmap when its handle is created.
-                        _ = images.Handle;
-                    }
-                    item.ImageIndex = images.Images.Count - 1;
-                    tiles.Items.Add(item);
-                    if (asset.Id == current) item.Selected = true;
+                    var card = new AssetCard(asset, tree.Path(asset.CategoryId), Thumbnail(asset), tips,
+                        () => run(() => use(asset, false)), () => ToggleStar(asset), (source, point) => ShowActions(asset, source, point));
+                    cards.Controls.Add(card);
                 }
             }
-            finally
+            finally { cards.ResumeLayout(false); }
+
+            count.Text = visible.Length + " 项素材";
+            var filtered = starredOnly || activeCategory.HasValue || kind >= 0 || query.Length > 0;
+            emptyText.Text = filtered ? "没有符合条件的素材。" : "框选幻灯片对象，右键选择「收藏所选」。";
+            clear.Visible = filtered;
+            bool hasResults = visible.Length > 0;
+            cards.Visible = hasResults;
+            empty.Visible = !hasResults;
+            if (hasResults) cards.BringToFront();
+            else empty.BringToFront();
+            LayoutCards();
+            cards.AutoScrollPosition = new Point(0, previousOffset);
+        }
+
+        private void LayoutCards()
+        {
+            if (!cards.Visible || cards.Controls.Count == 0) return;
+            var available = cards.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+            var minWidth = TextRenderer.MeasureText("全部素材星标组图", Font).Width + 28;
+            var columns = available >= minWidth * 2 ? 2 : 1;
+            cards.SuspendLayout();
+            try
             {
-                tiles.EndUpdate();
-                previousImages?.Dispose();
+                foreach (Control card in cards.Controls)
+                    card.Width = Math.Max(1, available / columns - card.Margin.Horizontal);
             }
-            count.Text = visible.Length == 0 ? "没有符合条件的素材" : visible.Length + " 项素材 · 单击使用，右键管理";
+            finally { cards.ResumeLayout(true); }
         }
 
         private Bitmap Thumbnail(Asset asset)
         {
-            var frame = new Bitmap(96, 64);
-            using (var graphics = Graphics.FromImage(frame))
+            var result = new Bitmap(256, 160);
+            using (var graphics = Graphics.FromImage(result))
             {
-                graphics.Clear(Color.WhiteSmoke);
+                graphics.Clear(PaneStyle.Surface);
+                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 try
                 {
                     using (var memory = new MemoryStream(store.ReadPreview(asset)))
                     using (var image = Image.FromStream(memory))
                     {
-                        var scale = Math.Min(92f / image.Width, 60f / image.Height);
+                        var scale = Math.Min(240f / image.Width, 148f / image.Height);
                         var width = image.Width * scale;
                         var height = image.Height * scale;
-                        graphics.DrawImage(image, (96 - width) / 2, (64 - height) / 2, width, height);
+                        graphics.DrawImage(image, (256 - width) / 2, (160 - height) / 2, width, height);
                     }
                 }
                 catch (IOException) { }
                 catch (ArgumentException) { }
             }
-            return frame;
+            return result;
         }
 
-        private static bool Contains(string text, string query) =>
+        private static bool Matches(string text, string query) =>
             (text ?? "").IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
 
-        private Asset Selected => tiles.SelectedItems.Count == 0 ? null : tiles.SelectedItems[0].Tag as Asset;
-
-        private void UseSelected(bool importMaster = false)
+        private void ShowActions(Asset asset, Control source, Point point)
         {
-            var asset = Selected;
-            if (asset != null) run(() => use(asset, importMaster));
+            foreach (var item in actions.Items.Cast<ToolStripItem>().ToArray()) item.Dispose();
+            actions.Items.Add(asset.Kind == AssetKind.Master || asset.Kind == AssetKind.Template ? "用此素材新建 PPT" : "使用素材",
+                null, (_, __) => run(() => use(asset, false)));
+            if (asset.Kind == AssetKind.Master)
+                actions.Items.Add("导入母版到当前 PPT", null, (_, __) => run(() => use(asset, true)));
+            actions.Items.Add("名称、分类与标签…", null, (_, __) => Edit(asset));
+            actions.Items.Add(asset.Starred ? "取消标星" : "标星", null, (_, __) => ToggleStar(asset));
+            actions.Show(source, point);
         }
 
-        private void EditSelected() => run(() =>
+        private void Edit(Asset asset) => run(() =>
         {
-            var asset = Selected;
-            if (asset == null) return;
-            var details = Prompts.AssetDetails(store, asset.Kind, asset.Name, asset.Category, asset.Tags);
+            var details = Prompts.AssetDetails(store, asset.Kind, asset.Name, asset.CategoryId, asset.Tags);
             if (details == null) return;
             store.Edit(asset.Id, item =>
             {
                 item.Name = details.Name;
-                item.Category = details.Category;
+                item.CategoryId = details.CategoryId;
                 item.Tags = details.Tags;
             });
             changed();
         });
 
-        private void ToggleStar() => run(() =>
+        private void ToggleStar(Asset asset) => run(() =>
         {
-            var asset = Selected;
-            if (asset == null) return;
             store.Edit(asset.Id, item => item.Starred = !item.Starred);
             changed();
         });
 
-        private void NewCategory() => run(() =>
+        private void NewCategory() => run?.Invoke(() =>
         {
-            var name = Prompts.CategoryName();
-            if (name == null) return;
-            var category = store.AddCategory(name);
+            var parent = activeCategory;
+            if (!parent.HasValue && kinds.SelectedIndex > 0)
+                parent = CategoryPresets.ForKind(catalog, (AssetKind)(kinds.SelectedIndex - 1));
+            var created = Prompts.CreateCategory(store, parent, this);
+            if (!created.HasValue) return;
+            activeCategory = created.Value;
             changed();
-            categories.SelectedItem = category;
         });
 
-        private void Backup() => run(() =>
+        private void Backup() => run?.Invoke(() =>
         {
             using (var dialog = new SaveFileDialog
             {
@@ -246,7 +435,7 @@ namespace IconShapes
             }
         });
 
-        private void Restore() => run(() =>
+        private void Restore() => run?.Invoke(() =>
         {
             using (var dialog = new OpenFileDialog { Title = "恢复素材库", Filter = "素材库备份|*.zip" })
             {
@@ -260,12 +449,17 @@ namespace IconShapes
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
-            {
-                actions.Dispose();
-                tiles.LargeImageList?.Dispose();
-            }
             base.Dispose(disposing);
+            if (!disposing) return;
+            searchDelay.Dispose();
+            actions.Dispose();
+            libraryActions.Dispose();
+            tips.Dispose();
+            searchIcon.Dispose();
+            moreIcon.Dispose();
+            plusIcon.Dispose();
+            headingFont.Dispose();
+            bodyFont.Dispose();
         }
     }
 }

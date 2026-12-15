@@ -86,7 +86,7 @@ namespace IconShapes
         {
             var version = new Asset
             {
-                Name = template.Name, Category = template.Category, Tags = template.Tags,
+                Name = template.Name, CategoryId = template.CategoryId, Tags = template.Tags,
                 Kind = AssetKind.Template, Previous = template.Id
             };
             store.Add(version, (file, preview) =>

@@ -2,22 +2,21 @@
   <ribbon>
     <tabs>
       <tab id="IconShapesTab" label="图标形状系列" insertAfterMso="TabView">
-        <group id="IconShapesLibrary" label="素材库">
-          <button id="OpenLibrary" label="打开素材库" imageMso="ObjectBringToFront" size="large" onAction="OnOpen"/>
-          <menu id="SaveSelection" label="收藏所选" imageMso="GroupObjects" size="large">
-            <button id="SaveGroup" label="存为一个组图" onAction="OnCaptureGroup"/>
-            <button id="SaveShape" label="存为形状" onAction="OnCaptureShape"/>
-            <button id="SaveIcon" label="存为图标" onAction="OnCaptureIcon"/>
-            <button id="AddToTemplate" label="加入已有模板" onAction="OnAddToTemplate"/>
-          </menu>
-          <menu id="SaveCurrent" label="收藏当前页" imageMso="SlideNew" size="large">
+        <group id="IconShapesBrowse" label="浏览与插入">
+          <button id="OpenLibrary" label="素材库" size="large" getImage="GetRibbonImage" onAction="OnOpen"
+                  screentip="打开素材库" supertip="在右侧浏览分类和缩略图。单击素材即可使用。"/>
+          <dynamicMenu id="QuickInsert" label="星标组图" size="large" getImage="GetRibbonImage" getContent="GetQuickInsert"
+                       screentip="快速插入星标组图" supertip="在素材库给组图标星后，可在这里一键插入。"/>
+        </group>
+        <group id="IconShapesCollect" label="收藏与导入">
+          <menu id="SaveCurrent" label="收藏当前页" getImage="GetRibbonImage" screentip="收藏当前页、版式、母版或背景">
             <button id="SaveSlide" label="收藏整页" onAction="OnCaptureSlide"/>
             <button id="SaveLayout" label="收藏此页版式" onAction="OnCaptureSlide"/>
             <button id="SaveMaster" label="收藏此页母版及版式" onAction="OnCaptureSlide"/>
             <button id="SaveBackground" label="收藏此页背景" onAction="OnCaptureSlide"/>
           </menu>
-          <button id="ImportFile" label="导入文件" imageMso="FileOpen" size="large" onAction="OnImport"/>
-          <dynamicMenu id="QuickInsert" label="快速插入" imageMso="Paste" size="large" getContent="GetQuickInsert"/>
+          <button id="ImportFile" label="导入文件" getImage="GetRibbonImage" onAction="OnImport"
+                  screentip="导入素材" supertip="支持 SVG、PNG、PPTX 和 POTX。"/>
         </group>
       </tab>
     </tabs>

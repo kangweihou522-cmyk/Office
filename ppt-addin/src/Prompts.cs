@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -7,49 +8,42 @@ namespace IconShapes
 {
     internal static class Prompts
     {
-        public static string KindName(AssetKind kind)
-        {
-            switch (kind)
-            {
-                case AssetKind.Icon: return "图标";
-                case AssetKind.Shape: return "形状";
-                case AssetKind.Group: return "组图";
-                case AssetKind.Slide: return "整页";
-                case AssetKind.Layout: return "版式";
-                case AssetKind.Master: return "母版";
-                case AssetKind.Background: return "背景";
-                default: return "模板";
-            }
-        }
+        public static string KindName(AssetKind kind) => CategoryPresets.Name(kind);
 
         public static string DisplayName(Asset asset) =>
             asset.Kind == AssetKind.Template ? asset.Name + " · v" + asset.Version : asset.Name;
 
         public static Asset AssetDetails(LibraryStore store, AssetKind kind, string initialName,
-            string initialCategory = null, string initialTags = "")
+            Guid? initialCategory = null, string initialTags = "")
         {
             using (var form = Dialog(KindName(kind) + "素材", out var panel))
             {
                 var name = new TextBox { Text = initialName ?? "", MaxLength = 120, Dock = DockStyle.Fill };
-                var category = new ComboBox
+                var categoryId = initialCategory ?? CategoryPresets.ForKind(store.Read(), kind);
+                var category = new Button { AutoEllipsis = true, Dock = DockStyle.Fill, Height = 32, TextAlign = ContentAlignment.MiddleLeft };
+                void ShowPath() => category.Text = new CategoryTree(store.Read().Categories).Path(categoryId);
+                ShowPath();
+                category.Click += (_, __) =>
                 {
-                    DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill
+                    if (ChooseCategory(store.Read(), categoryId, "选择素材分类", null, form, out var selected))
+                    {
+                        categoryId = selected.Value;
+                        ShowPath();
+                    }
                 };
-                category.Items.AddRange(store.Read().Categories.Cast<object>().ToArray());
-                category.SelectedItem = initialCategory ?? "未分类";
+
                 var tags = new TextBox { Text = initialTags ?? "", MaxLength = 400, Dock = DockStyle.Fill };
-                var add = new Button { Text = "新建分类", AutoSize = true };
+                var add = new Button { Text = "＋ 新建分类", AutoSize = true };
                 add.Click += (_, __) =>
                 {
-                    var value = CategoryName(form);
-                    if (value == null) return;
                     try
                     {
-                        value = store.AddCategory(value);
-                        if (!category.Items.Contains(value)) category.Items.Add(value);
-                        category.SelectedItem = value;
+                        var created = CreateCategory(store, categoryId, form);
+                        if (!created.HasValue) return;
+                        categoryId = created.Value;
+                        ShowPath();
                     }
-                    catch (System.Exception ex)
+                    catch (Exception ex)
                     {
                         MessageBox.Show(form, ex.Message, "图标形状系列", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
@@ -64,24 +58,87 @@ namespace IconShapes
                 name.TextChanged += (_, __) => ok.Enabled = !string.IsNullOrWhiteSpace(name.Text);
                 form.Shown += (_, __) => { name.Focus(); name.SelectAll(); };
                 if (form.ShowDialog() != DialogResult.OK) return null;
-                return new Asset
-                {
-                    Name = name.Text.Trim(), Category = (string)category.SelectedItem,
-                    Tags = tags.Text.Trim(), Kind = kind
-                };
+                return new Asset { Name = name.Text.Trim(), CategoryId = categoryId, Tags = tags.Text.Trim(), Kind = kind };
             }
         }
 
-        public static string CategoryName(IWin32Window owner = null)
+        public static Guid? CreateCategory(LibraryStore store, Guid? preferredParent, IWin32Window owner)
         {
             using (var form = Dialog("新建分类", out var panel))
             {
+                var parent = preferredParent;
+                var tree = new CategoryTree(store.Read().Categories);
+                var parentButton = new Button { AutoEllipsis = true, Dock = DockStyle.Fill, Height = 32, TextAlign = ContentAlignment.MiddleLeft };
+                void ShowParent() => parentButton.Text = parent.HasValue ? tree.Path(parent.Value) : "顶级分类";
+                ShowParent();
+                parentButton.Click += (_, __) =>
+                {
+                    var catalog = store.Read();
+                    if (!ChooseCategory(catalog, parent, "选择上级分类", "顶级分类", form, out var selected)) return;
+                    parent = selected;
+                    tree = new CategoryTree(catalog.Categories);
+                    ShowParent();
+                };
+
                 var field = new TextBox { Dock = DockStyle.Fill, MaxLength = 80 };
+                AddField(panel, "上级分类", parentButton);
                 AddField(panel, "分类名称", field);
                 AddButtons(form, panel, "创建", out var ok);
                 ok.Enabled = false;
                 field.TextChanged += (_, __) => ok.Enabled = !string.IsNullOrWhiteSpace(field.Text);
-                return form.ShowDialog(owner) == DialogResult.OK ? field.Text.Trim() : null;
+                form.Shown += (_, __) => field.Focus();
+                return form.ShowDialog(owner) == DialogResult.OK ? store.AddCategory(field.Text, parent) : (Guid?)null;
+            }
+        }
+
+        public static bool ChooseCategory(Catalog catalog, Guid? current, string title, string rootLabel,
+            IWin32Window owner, out Guid? choice)
+        {
+            using (var form = Dialog(title, out var panel))
+            {
+                var view = new TreeView
+                {
+                    Dock = DockStyle.Fill, Height = 310, FullRowSelect = true, ShowLines = false,
+                    HideSelection = false, AccessibleName = title
+                };
+                var nodes = catalog.Categories.ToDictionary(item => item.Id, item =>
+                    new TreeNode(item.Name) { Tag = item.Id });
+                TreeNode any = null;
+                if (rootLabel != null)
+                {
+                    any = new TreeNode(rootLabel);
+                    view.Nodes.Add(any);
+                }
+                foreach (var item in catalog.Categories)
+                {
+                    var list = item.Parent.HasValue ? nodes[item.Parent.Value].Nodes : view.Nodes;
+                    list.Add(nodes[item.Id]);
+                }
+                panel.Controls.Add(view);
+                AddButtons(form, panel, "选择", out var ok);
+                var node = current.HasValue && nodes.TryGetValue(current.Value, out var active)
+                    ? active : any ?? nodes[Category.Unsorted];
+                view.SelectedNode = node;
+                form.Shown += (_, __) =>
+                {
+                    node.Expand();
+                    node.EnsureVisible();
+                    view.Focus();
+                };
+                view.NodeMouseDoubleClick += (_, e) =>
+                {
+                    if (e.Node.Nodes.Count == 0) ok.PerformClick();
+                };
+                Guid? selected = null;
+                ok.DialogResult = DialogResult.None;
+                ok.Click += (_, __) =>
+                {
+                    selected = view.SelectedNode?.Tag as Guid?;
+                    form.DialogResult = DialogResult.OK;
+                };
+                var accepted = form.ShowDialog(owner) == DialogResult.OK;
+                choice = selected;
+                return accepted;
             }
         }
 

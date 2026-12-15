@@ -6,5 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/LibraryStore.cs" Link="LibraryStore.cs" />
+    <Compile Include="../src/Categories.cs" Link="Categories.cs" />
+    <Compile Include="../src/CategoryPresets.cs" Link="CategoryPresets.cs" />
+    <Compile Include="../src/RibbonMenus.cs" Link="RibbonMenus.cs" />
   </ItemGroup>
 </Project>

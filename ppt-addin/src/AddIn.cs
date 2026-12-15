@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -31,12 +32,13 @@ namespace IconShapes
     public sealed class AddIn : IDTExtensibility2, Office.IRibbonExtensibility, Office.ICustomTaskPaneConsumer
     {
         private const string Caption = "图标形状系列";
-        private static readonly XNamespace RibbonNamespace = "http://schemas.microsoft.com/office/2009/07/customui";
+        private static readonly XNamespace RibbonNamespace = RibbonMenus.Namespace;
         private Ppt.Application app;
         private Office.ICTPFactory factory;
         private Office.IRibbonUI ribbon;
         private LibraryStore store;
         private PowerPointAssets powerPoint;
+        private readonly Dictionary<string, object> ribbonImages = new Dictionary<string, object>();
         private readonly Dictionary<int, Office.CustomTaskPane> panes = new Dictionary<int, Office.CustomTaskPane>();
 
         public void OnConnection(object application, int connectMode, object addIn, ref Array custom)
@@ -50,6 +52,7 @@ namespace IconShapes
             if (app != null) app.WindowActivate -= OnWindowActivate;
             foreach (var pane in panes.Values) DeletePane(pane);
             panes.Clear();
+            ribbonImages.Clear();
             ribbon = null;
             factory = null;
             app = null;
@@ -65,10 +68,45 @@ namespace IconShapes
         {
             using (var stream = typeof(AddIn).Assembly.GetManifestResourceStream("IconShapes.Ribbon.xml"))
             using (var reader = new StreamReader(stream))
-                return reader.ReadToEnd();
+            {
+                var document = XElement.Parse(reader.ReadToEnd());
+                document.Add(RibbonMenus.Create());
+                return document.ToString(SaveOptions.DisableFormatting);
+            }
         }
 
         public void OnRibbonLoad(Office.IRibbonUI ribbonUi) => ribbon = ribbonUi;
+
+        public object GetRibbonImage(Office.IRibbonControl control)
+        {
+            var id = control.Id;
+            if (ribbonImages.TryGetValue(id, out var picture)) return picture;
+            var glyph = Glyph.Star;
+            var size = 16;
+            switch (id)
+            {
+                case "OpenLibrary": glyph = Glyph.Library; size = 32; break;
+                case "QuickInsert": size = 32; break;
+                case "ImportFile": glyph = Glyph.Import; break;
+                case "SaveCurrent": glyph = Glyph.Slide; break;
+            }
+            var color = glyph == Glyph.Star ? Color.FromArgb(153, 87, 16) : Color.FromArgb(35, 88, 168);
+            using (var bitmap = Glyphs.Create(glyph, color, size, true))
+                picture = RibbonPicture.Convert(bitmap);
+            ribbonImages.Add(id, picture);
+            return picture;
+        }
+
+        public bool CanCaptureSingle(Office.IRibbonControl control)
+        {
+            try
+            {
+                EnsureInitialized();
+                return powerPoint.SelectedShapes().Count == 1;
+            }
+            catch (InvalidOperationException) { return false; }
+            catch (COMException) { return false; }
+        }
 
         public void OnOpen(Office.IRibbonControl control) => Run(OpenPane);
 
@@ -86,7 +124,7 @@ namespace IconShapes
                 case "SaveMaster": kind = AssetKind.Master; break;
                 case "SaveBackground": kind = AssetKind.Background; break;
             }
-            var asset = Prompts.AssetDetails(store, kind, null);
+            var asset = Prompts.AssetDetails(store, kind, null, BrowsedCategory());
             if (asset == null) return;
             if (kind == AssetKind.Background) asset.Extension = ".png";
             powerPoint.CaptureSlide(asset, slide);
@@ -111,7 +149,7 @@ namespace IconShapes
             Notify("已将对象保存到「" + template.Name + "」的新版本。");
         });
 
-        public void OnImport(Office.IRibbonControl control) => Run(Import);
+        public void OnImport(Office.IRibbonControl control) => Run(() => Import());
 
         public string GetQuickInsert(Office.IRibbonControl control)
         {
@@ -152,15 +190,22 @@ namespace IconShapes
         {
             var selection = powerPoint.SelectedShapes();
             if (kind != AssetKind.Group && selection.Count != 1)
-                throw new InvalidOperationException("图标和形状一次收藏一个对象。多选时请选择「存为一个组图」。");
-            var asset = Prompts.AssetDetails(store, kind, null);
+                throw new InvalidOperationException("图标和形状一次收藏一个对象。多选时请选择「存为组图」。");
+            var asset = Prompts.AssetDetails(store, kind, null, BrowsedCategory());
             if (asset == null) return;
             powerPoint.CaptureShapes(asset, selection);
             RefreshPanes();
             Notify("已收藏「" + asset.Name + "」。");
         }
 
-        private void Import()
+        private Guid? BrowsedCategory()
+        {
+            if (app.Windows.Count == 0 || !panes.TryGetValue(app.ActiveWindow.HWND, out var pane) || !pane.Visible)
+                return null;
+            return ((LibraryPane)pane.ContentControl).ActiveCategory;
+        }
+
+        private void Import(Guid? initialCategory = null)
         {
             using (var dialog = new OpenFileDialog
             {
@@ -174,7 +219,7 @@ namespace IconShapes
                     throw new InvalidOperationException("请选择 SVG、PNG、PPTX 或 POTX 文件。");
                 var image = extension == ".svg" || extension == ".png";
                 var asset = Prompts.AssetDetails(store, image ? AssetKind.Icon : AssetKind.Template,
-                    Path.GetFileNameWithoutExtension(dialog.FileName));
+                    Path.GetFileNameWithoutExtension(dialog.FileName), initialCategory);
                 if (asset == null) return;
                 if (image) asset.Extension = extension;
                 powerPoint.Import(asset, dialog.FileName);
@@ -194,9 +239,9 @@ namespace IconShapes
                 try
                 {
                     pane.DockPosition = Office.MsoCTPDockPosition.msoCTPDockPositionRight;
-                    pane.Width = 385;
+                    pane.Width = 350;
                     pane.Visible = true;
-                    ((LibraryPane)pane.ContentControl).Initialize(store, Run, powerPoint.Use, RefreshPanes);
+                    ((LibraryPane)pane.ContentControl).Initialize(store, Run, powerPoint.Use, Import, RefreshPanes);
                     panes.Add(window.HWND, pane);
                 }
                 catch
