@@ -6,7 +6,7 @@
 
 需要 Windows 10 或 11、.NET Framework 4.8 或 4.8.1，以及安装在本机的 Microsoft PowerPoint。推荐 Microsoft 365 桌面版，支持 32 位和 64 位 Office 注册。SVG 导入依赖 PowerPoint 自身的 SVG 支持。
 
-1. 从 [GitHub Releases](https://github.com/kangweihou522-cmyk/Office/releases/latest) 下载 `IconShapes-Windows.zip` 并完整解压。
+1. 下载 [IconShapes-Windows.zip](https://raw.githubusercontent.com/kangweihou522-cmyk/Office/main/ppt-addin/downloads/v1.0.0/IconShapes-Windows.zip) 并完整解压。可在同一目录查看 [SHA-256 校验值](./downloads/v1.0.0/SHA256SUMS.txt)。
 2. 保存文稿，退出 PowerPoint。双击解压后的 `IconShapes.Setup.exe`，确认安装。
 3. 打开 PowerPoint 和任意演示文稿。在「视图」旁找到「图标形状系列」，点击「打开素材库」即可打开右侧窗格。
 
