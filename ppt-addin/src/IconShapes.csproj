@@ -4,7 +4,7 @@
     <AssemblyName>IconShapes</AssemblyName>
     <RootNamespace>IconShapes</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
@@ -22,5 +22,6 @@
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="Microsoft.CSharp" />
     <EmbeddedResource Include="Ribbon.xml" />
+    <EmbeddedResource Include="../starter/StarterLibrary.zip" LogicalName="IconShapes.StarterLibrary.zip" />
   </ItemGroup>
 </Project>

@@ -51,8 +51,7 @@ namespace IconShapes
             SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
             Margin = new Padding(0, 0, 8, 8);
             Size = new Size(156, 166);
-            AutoScaleDimensions = new SizeF(96, 96);
-            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleMode = AutoScaleMode.None;
 
             var content = new TableLayoutPanel
             {

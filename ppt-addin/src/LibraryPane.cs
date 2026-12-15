@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -18,11 +19,18 @@ namespace IconShapes
         private readonly ComboBox kinds = new ComboBox
         {
             Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList,
-            FlatStyle = FlatStyle.Flat, AccessibleName = "素材类型"
+            FlatStyle = FlatStyle.Flat, AccessibleName = "素材类型", DropDownWidth = 170
         };
         private readonly Button category = PaneStyle.Button("全部分类  ▾");
         private readonly Button all = PaneStyle.Button("全部素材");
         private readonly Button stars = PaneStyle.Button("★  已标星");
+        private const int PageSize = 30;
+        private enum Scope { All, BuiltIn, Starred }
+
+        private readonly Button builtIn = PaneStyle.Button("内置素材");
+        private readonly Button back = PaneStyle.Button("‹");
+        private readonly Button next = PaneStyle.Button("›");
+        private readonly Label pageNumber = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = PaneStyle.Hint };
         private readonly Button clear = PaneStyle.Button("清除筛选");
         private readonly Label count = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = PaneStyle.Hint };
         private readonly Label emptyText = new Label { Dock = DockStyle.Top, Height = 64, TextAlign = ContentAlignment.MiddleCenter, ForeColor = PaneStyle.Hint };
@@ -45,16 +53,19 @@ namespace IconShapes
         private Action<Asset, bool> use;
         private Action<Guid?> import;
         private Action changed;
+        private Action<int> resize;
+        private int page;
         private Catalog catalog;
         private CategoryTree tree;
         private Guid? activeCategory;
-        private bool starredOnly;
+        private Scope scope;
         private bool updating;
 
         public LibraryPane()
         {
-            AutoScaleDimensions = new SizeF(96, 96);
-            AutoScaleMode = AutoScaleMode.Dpi;
+            // Office sizes this ActiveX control itself. WinForms DPI autoscaling
+            // can shrink its absolute rows a second time inside the task pane.
+            AutoScaleMode = AutoScaleMode.None;
             bodyFont = new Font(SystemFonts.MessageBoxFont.FontFamily, 9f);
             headingFont = new Font(bodyFont.FontFamily, 14f, FontStyle.Bold);
             Font = bodyFont;
@@ -62,12 +73,14 @@ namespace IconShapes
             ForeColor = PaneStyle.Ink;
             var panel = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(12, 8, 12, 8)
+                Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(12, 8, 12, 8)
             };
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (var height in new[] { 43, 41, 36, 42, 28 })
                 panel.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
             panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var pagination = Pagination();
+            panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
             panel.Controls.Add(Header(), 0, 0);
             panel.Controls.Add(SearchBar(), 0, 1);
@@ -84,6 +97,7 @@ namespace IconShapes
             results.Controls.Add(cards);
             results.Controls.Add(empty);
             panel.Controls.Add(results, 0, 5);
+            panel.Controls.Add(pagination, 0, 6);
             Controls.Add(panel);
 
             kinds.Items.Add("全部类型");
@@ -91,24 +105,26 @@ namespace IconShapes
             kinds.SelectedIndex = 0;
             kinds.SelectedIndexChanged += (_, __) => UpdateCards();
             category.Click += (_, __) => ChooseCategory();
-            all.Click += (_, __) => SetStars(false);
-            stars.Click += (_, __) => SetStars(true);
+            all.Click += (_, __) => SetScope(Scope.All);
+            builtIn.Click += (_, __) => SetScope(Scope.BuiltIn);
+            stars.Click += (_, __) => SetScope(Scope.Starred);
             search.TextChanged += (_, __) => { searchDelay.Stop(); searchDelay.Start(); };
             searchDelay.Tick += (_, __) => { searchDelay.Stop(); UpdateCards(); };
             cards.SizeChanged += (_, __) => LayoutCards();
-            SetStars(false);
+            SetScope(Scope.All);
         }
 
         internal Guid? ActiveCategory => activeCategory;
 
         internal void Initialize(LibraryStore library, Action<Action> runAction, Action<Asset, bool> useAsset,
-            Action<Guid?> importAsset, Action refresh)
+            Action<Guid?> importAsset, Action refresh, Action<int> resizePane)
         {
             store = library;
             run = runAction;
             use = useAsset;
             import = importAsset;
             changed = refresh;
+            resize = resizePane;
         }
 
         private Control Header()
@@ -133,10 +149,17 @@ namespace IconShapes
             manage.Margin = new Padding(5, 4, 0, 5);
             manage.AccessibleName = "素材库管理";
             tips.SetToolTip(manage, "素材库管理");
-            libraryActions.Items.Add("新建分类…", null, (_, __) => NewCategory());
+            libraryActions.Items.Add("打开素材文件夹", null, (_, __) => ShowFolder());
+            libraryActions.Items.Add("导出整库 ZIP…", null, (_, __) => Backup());
+            libraryActions.Items.Add("导入整库并合并…", null, (_, __) => ImportLibrary(false));
+            libraryActions.Items.Add("从 ZIP 替换整库…", null, (_, __) => ImportLibrary(true));
             libraryActions.Items.Add(new ToolStripSeparator());
-            libraryActions.Items.Add("备份素材库…", null, (_, __) => Backup());
-            libraryActions.Items.Add("恢复素材库…", null, (_, __) => Restore());
+            libraryActions.Items.Add("新建分类…", null, (_, __) => NewCategory());
+            var width = new ToolStripMenuItem("窗格宽度");
+            width.DropDownItems.Add("标准宽度", null, (_, __) => run?.Invoke(() => resize(400)));
+            width.DropDownItems.Add("宽版", null, (_, __) => run?.Invoke(() => resize(540)));
+            width.DropDownItems.Add("浮动窗格", null, (_, __) => run?.Invoke(() => resize(0)));
+            libraryActions.Items.Add(width);
             manage.Click += (_, __) => libraryActions.Show(manage, new Point(0, manage.Height));
             bar.Controls.Add(title, 0, 0);
             bar.Controls.Add(add, 1, 0);
@@ -199,24 +222,46 @@ namespace IconShapes
         private Control ScopeBar()
         {
             var bar = Row();
-            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            all.Dock = stars.Dock = DockStyle.Fill;
-            all.Margin = new Padding(0, 0, 3, 3);
-            stars.Margin = new Padding(3, 0, 0, 3);
-            bar.Controls.Add(all, 0, 0);
-            bar.Controls.Add(stars, 1, 0);
+            var buttons = new[] { all, builtIn, stars };
+            stars.Text = "已标星";
+            for (var index = 0; index < buttons.Length; index++)
+            {
+                var button = buttons[index];
+                button.Dock = DockStyle.Fill;
+                button.Margin = new Padding(index == 0 ? 0 : 3, 0, index == 2 ? 0 : 3, 3);
+                bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / buttons.Length));
+                bar.Controls.Add(button, index, 0);
+            }
             return bar;
+        }
+
+        private Control Pagination()
+        {
+            var row = Row();
+            row.AutoSize = true;
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
+            back.Dock = next.Dock = DockStyle.Fill;
+            back.AccessibleName = "上一页";
+            next.AccessibleName = "下一页";
+            back.Click += (_, __) => { page--; UpdateCards(keepPage: true); };
+            next.Click += (_, __) => { page++; UpdateCards(keepPage: true); };
+            row.Controls.Add(back, 0, 0);
+            row.Controls.Add(pageNumber, 1, 0);
+            row.Controls.Add(next, 2, 0);
+            row.Visible = false;
+            return row;
         }
 
         private Control Filters()
         {
             var bar = Row();
-            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
-            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
+            bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57));
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
             var picker = new Panel { BackColor = Color.White, Dock = DockStyle.Fill, Margin = new Padding(0, 5, 4, 4) };
-            picker.Padding = new Padding(3, 5, 2, 0);
+            picker.Padding = new Padding(4, 5, 3, 0);
             picker.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, picker.ClientRectangle, PaneStyle.Edge, ButtonBorderStyle.Solid);
             kinds.Margin = Padding.Empty;
             picker.Controls.Add(kinds);
@@ -242,14 +287,19 @@ namespace IconShapes
             RowStyles = { new RowStyle(SizeType.Percent, 100) }
         };
 
-        private void SetStars(bool value)
+        private void SetScope(Scope selected)
         {
-            starredOnly = value;
-            var selected = value ? stars : all;
-            var other = value ? all : stars;
-            PaneStyle.SetButton(selected, PaneStyle.AccentWash, PaneStyle.Accent, PaneStyle.Accent);
-            PaneStyle.SetButton(other, Color.White, PaneStyle.Ink, PaneStyle.Edge);
+            scope = selected;
+            StyleScope(all, selected == Scope.All);
+            StyleScope(builtIn, selected == Scope.BuiltIn);
+            StyleScope(stars, selected == Scope.Starred);
             UpdateCards();
+        }
+
+        private static void StyleScope(Button button, bool selected)
+        {
+            PaneStyle.SetButton(button, selected ? PaneStyle.AccentWash : Color.White,
+                selected ? PaneStyle.Accent : PaneStyle.Ink, selected ? PaneStyle.Accent : PaneStyle.Edge);
         }
 
         internal void RefreshLibrary()
@@ -259,7 +309,7 @@ namespace IconShapes
             if (activeCategory.HasValue && catalog.Categories.All(node => node.Id != activeCategory.Value))
                 activeCategory = null;
             UpdateCategoryLabel();
-            UpdateCards(preserveScroll: true);
+            UpdateCards(keepPage: true, preserveScroll: true);
         }
 
         private void UpdateCategoryLabel()
@@ -287,26 +337,34 @@ namespace IconShapes
                 searchDelay.Stop();
                 activeCategory = null;
                 kinds.SelectedIndex = 0;
-                SetStars(false);
+                SetScope(Scope.All);
                 UpdateCategoryLabel();
             }
             finally { updating = false; }
             UpdateCards();
         }
 
-        private void UpdateCards(bool preserveScroll = false)
+        private void UpdateCards(bool keepPage = false, bool preserveScroll = false)
         {
             if (updating || catalog == null) return;
             var query = search.Text.Trim();
             var kind = kinds.SelectedIndex - 1;
             var visible = catalog.Assets.Where(asset =>
-                (!starredOnly || asset.Starred) &&
+                (scope != Scope.Starred || asset.Starred) &&
+                (scope != Scope.BuiltIn || asset.BuiltIn) &&
                 (kind < 0 || (int)asset.Kind == kind) &&
                 tree.Contains(asset.CategoryId, activeCategory) &&
                 (Matches(asset.Name, query) || Matches(asset.Tags, query)))
-                .OrderByDescending(asset => asset.Starred).ThenBy(asset => asset.Name, StringComparer.CurrentCultureIgnoreCase)
+                .OrderByDescending(asset => asset.Starred).ThenBy(asset => asset.BuiltIn)
+                .ThenBy(asset => asset.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenByDescending(asset => asset.Version).ToArray();
 
+            var pageCount = Math.Max(1, (visible.Length + PageSize - 1) / PageSize);
+            page = keepPage ? Math.Max(0, Math.Min(page, pageCount - 1)) : 0;
+            pageNumber.Text = (page + 1) + " / " + pageCount;
+            back.Enabled = page > 0;
+            next.Enabled = page + 1 < pageCount;
+            pageNumber.Parent.Visible = pageCount > 1;
             var previousOffset = preserveScroll ? -cards.AutoScrollPosition.Y : 0;
             cards.SuspendLayout();
             try
@@ -315,7 +373,7 @@ namespace IconShapes
                 {
                     card.Dispose();
                 }
-                foreach (var asset in visible)
+                foreach (var asset in visible.Skip(page * PageSize).Take(PageSize))
                 {
                     var card = new AssetCard(asset, tree.Path(asset.CategoryId), Thumbnail(asset), tips,
                         () => run(() => use(asset, false)), () => ToggleStar(asset), (source, point) => ShowActions(asset, source, point));
@@ -325,7 +383,7 @@ namespace IconShapes
             finally { cards.ResumeLayout(false); }
 
             count.Text = visible.Length + " 项素材";
-            var filtered = starredOnly || activeCategory.HasValue || kind >= 0 || query.Length > 0;
+            var filtered = scope != Scope.All || activeCategory.HasValue || kind >= 0 || query.Length > 0;
             emptyText.Text = filtered ? "没有符合条件的素材。" : "框选幻灯片对象，右键选择「收藏所选」。";
             clear.Visible = filtered;
             bool hasResults = visible.Length > 0;
@@ -342,7 +400,7 @@ namespace IconShapes
             if (!cards.Visible || cards.Controls.Count == 0) return;
             var available = cards.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
             var minWidth = TextRenderer.MeasureText("全部素材星标组图", Font).Width + 28;
-            var columns = available >= minWidth * 2 ? 2 : 1;
+            var columns = Math.Max(1, Math.Min(4, available / minWidth));
             cards.SuspendLayout();
             try
             {
@@ -388,6 +446,8 @@ namespace IconShapes
                 actions.Items.Add("导入母版到当前 PPT", null, (_, __) => run(() => use(asset, true)));
             actions.Items.Add("名称、分类与标签…", null, (_, __) => Edit(asset));
             actions.Items.Add(asset.Starred ? "取消标星" : "标星", null, (_, __) => ToggleStar(asset));
+            actions.Items.Add(new ToolStripSeparator());
+            actions.Items.Add("删除素材…", null, (_, __) => Delete(asset));
             actions.Show(source, point);
         }
 
@@ -421,29 +481,57 @@ namespace IconShapes
             changed();
         });
 
+        private void ShowFolder() => run?.Invoke(() =>
+        {
+            using (Process.Start(new ProcessStartInfo { FileName = store.GetFolder(), UseShellExecute = true })) { }
+        });
+
+        private void Delete(Asset asset) => run(() =>
+        {
+            if (MessageBox.Show(this, "删除「" + Prompts.DisplayName(asset) + "」？", "删除素材",
+                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            store.Delete(asset.Id);
+            changed();
+        });
+
         private void Backup() => run?.Invoke(() =>
         {
             using (var dialog = new SaveFileDialog
             {
-                Title = "备份整个素材库", Filter = "素材库备份|*.zip",
+                Title = "导出整库 ZIP", Filter = "素材库 ZIP|*.zip",
                 FileName = "图标形状系列-" + DateTime.Today.ToString("yyyyMMdd") + ".zip"
             })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 store.Backup(dialog.FileName);
-                MessageBox.Show(this, "素材库备份已保存。", "图标形状系列");
+                MessageBox.Show(this, "整库 ZIP 已保存。可在另一台电脑通过「导入整库并合并」打开。",
+                    "导出完成");
             }
         });
 
-        private void Restore() => run?.Invoke(() =>
+        private void ImportLibrary(bool replace) => run?.Invoke(() =>
         {
-            using (var dialog = new OpenFileDialog { Title = "恢复素材库", Filter = "素材库备份|*.zip" })
+            using (var dialog = new OpenFileDialog
+            {
+                Title = replace ? "从 ZIP 替换整库" : "导入整库并合并", Filter = "素材库 ZIP|*.zip"
+            })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                if (MessageBox.Show(this, "恢复会替换当前素材库。要继续吗？", "恢复素材库",
-                    MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
-                store.Restore(dialog.FileName);
-                changed();
+                if (replace)
+                {
+                    if (MessageBox.Show(this, "此操作会用 ZIP 中的内容替换当前素材库。要继续吗？", "替换整库",
+                        MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+                    store.Restore(dialog.FileName);
+                    changed();
+                    MessageBox.Show(this, "已恢复 ZIP 中的素材库。", "导入完成");
+                }
+                else
+                {
+                    var added = store.MergeBackup(dialog.FileName);
+                    changed();
+                    MessageBox.Show(this, "新增 " + added + " 项素材。同一素材保留此电脑上的资料和星标。",
+                        "导入完成");
+                }
             }
         });
 

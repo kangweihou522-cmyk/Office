@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../starter/StarterLibrary.zip" Link="StarterLibrary.zip" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../src/LibraryStore.cs" Link="LibraryStore.cs" />
     <Compile Include="../src/Categories.cs" Link="Categories.cs" />
     <Compile Include="../src/CategoryPresets.cs" Link="CategoryPresets.cs" />

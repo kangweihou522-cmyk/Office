@@ -239,9 +239,10 @@ namespace IconShapes
                 try
                 {
                     pane.DockPosition = Office.MsoCTPDockPosition.msoCTPDockPositionRight;
-                    pane.Width = 350;
+                    pane.DockPositionRestrict = Office.MsoCTPDockPositionRestrict.msoCTPDockPositionRestrictNone;
+                    pane.Width = 400;
                     pane.Visible = true;
-                    ((LibraryPane)pane.ContentControl).Initialize(store, Run, powerPoint.Use, Import, RefreshPanes);
+                    ((LibraryPane)pane.ContentControl).Initialize(store, Run, powerPoint.Use, Import, RefreshPanes, width => ResizePane(pane, width));
                     panes.Add(window.HWND, pane);
                 }
                 catch
@@ -252,6 +253,21 @@ namespace IconShapes
             }
             ((LibraryPane)pane.ContentControl).RefreshLibrary();
             pane.Visible = true;
+        }
+
+        private static void ResizePane(Office.CustomTaskPane pane, int width)
+        {
+            if (width == 0)
+            {
+                pane.DockPosition = Office.MsoCTPDockPosition.msoCTPDockPositionFloating;
+                pane.Width = 520;
+                pane.Height = 680;
+            }
+            else
+            {
+                pane.DockPosition = Office.MsoCTPDockPosition.msoCTPDockPositionRight;
+                pane.Width = width;
+            }
         }
 
         private void OnWindowActivate(Ppt.Presentation presentation, Ppt.DocumentWindow window)
@@ -291,8 +307,10 @@ namespace IconShapes
         private void EnsureInitialized()
         {
             if (store != null) return;
-            store = LibraryStore.ForCurrentUser();
-            powerPoint = new PowerPointAssets(app, store);
+            var library = LibraryStore.ForCurrentUser();
+            StarterContent.Install(library);
+            powerPoint = new PowerPointAssets(app, library);
+            store = library;
         }
 
         private void Run(Action action)

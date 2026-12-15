@@ -80,6 +80,8 @@ namespace IconShapes
             Expect<InvalidDataException>(() => CategoryTree.Validate(invalidTree.Categories), "cyclic category records are rejected");
             VerifyLegacy(folder.Path);
             VerifyRibbonMenus();
+            VerifyPortableLibrary(folder.Path);
+            VerifyTemplateMerge(folder.Path);
 
             var unsafeArchive = Path.Combine(folder.Path, "bad.zip");
             File.Copy(archivePath, unsafeArchive);
@@ -98,6 +100,84 @@ namespace IconShapes
             }, (file, _) => File.WriteAllText(file, "missing preview")), "incomplete capture does not commit");
             Check(store.Read().Assets.Count == catalog.Assets.Count, "failed capture leaves catalog intact");
             return 0;
+        }
+
+        private static void VerifyPortableLibrary(string folder)
+        {
+            var package = Path.Combine(AppContext.BaseDirectory, "StarterLibrary.zip");
+            var first = new LibraryStore(Path.Combine(folder, "device-a"));
+            var target = new LibraryStore(Path.Combine(folder, "device-b"));
+            var personalCategory = first.AddCategory("内部工作", first.AddCategory("项目存档"));
+            var personal = Save(first, "我的收藏", AssetKind.Group, personalCategory);
+            var added = first.InstallStarter(1, () => File.OpenRead(package));
+            var stocked = first.Read();
+            Check(added == 370 && stocked.Assets.Count(a => a.BuiltIn) == 370 &&
+                stocked.Assets.Where(a => a.BuiltIn).Select(a => a.Kind).Distinct().Count() == 8,
+                "all starter payloads install alongside personal items across eight asset types");
+            Check(stocked.Assets.Count(a => a.BuiltIn && a.Extension == ".svg") == 270,
+                "starter catalog includes 270 vector SVG icons");
+            Check(stocked.Assets.Single(a => a.Id == personal.Id).Name == "我的收藏" &&
+                Directory.Exists(first.GetFolder()), "installation keeps the existing library and exposes its folder");
+
+            var starter = stocked.Assets.First(a => a.BuiltIn);
+            first.Edit(starter.Id, item => { item.Starred = true; item.Tags += ",标星案例"; });
+            first.Edit(personal.Id, item => { item.Starred = true; item.Tags = "个人,重要"; });
+            var download = Path.Combine(folder, "portable.zip");
+            first.Backup(download);
+            var existingCategory = target.AddCategory("内部工作", target.AddCategory("项目存档"));
+            Check(existingCategory != personalCategory, "independent devices have distinct custom category identities");
+            var local = Save(target, "本机新增", AssetKind.Shape, existingCategory);
+            target.InstallStarter(1, () => File.OpenRead(package));
+            target.Edit(starter.Id, item => { item.Name = "本机已重命名"; item.Starred = true; });
+            Check(target.MergeBackup(download) == 1, "merging two devices imports new assets without duplicating the starter library");
+            var merged = target.Read();
+            Check(merged.Assets.Single(a => a.Id == personal.Id).CategoryId == existingCategory &&
+                merged.Assets.Single(a => a.Id == personal.Id).Starred &&
+                merged.Assets.Single(a => a.Id == personal.Id).Tags == "个人,重要" &&
+                merged.Assets.Any(a => a.Id == local.Id) &&
+                merged.Assets.Single(a => a.Id == starter.Id).Name == "本机已重命名",
+                "merge remaps matching category paths and preserves local metadata and assets");
+            Check(target.MergeBackup(download) == 0, "reimporting the same archive is idempotent");
+
+            target.Restore(download);
+            var replaced = target.Read();
+            Check(replaced.Assets.Count == stocked.Assets.Count && !replaced.Assets.Any(a => a.Id == local.Id) &&
+                replaced.Assets.Single(a => a.Id == starter.Id).Tags.EndsWith("标星案例") &&
+                new CategoryTree(replaced.Categories).Path(personalCategory) == "项目存档  /  内部工作",
+                "replacement imports the library exactly, including stars, tags and nested folders");
+            using (var copy = new TemporaryFolder())
+            {
+                Check(File.ReadAllText(target.CopyPayload(personal, copy.Path)) == "我的收藏" &&
+                    target.ReadPreview(starter).Length > 100, "portable packages carry both asset payloads and previews");
+            }
+            target.Delete(starter.Id);
+            Check(target.InstallStarter(1, () => throw new Exception("starter reopened after installation")) == 0 &&
+                !target.Read().Assets.Any(a => a.Id == starter.Id),
+                "deleted starter assets remain deleted on restart");
+
+            var recovering = Path.Combine(folder, "device-b");
+            Directory.Move(recovering, recovering + ".previous");
+            Check(target.Read().Assets.Any(a => a.Id == personal.Id) && Directory.Exists(recovering),
+                "interrupted replacement restores the previous library on the next open");
+        }
+
+        private static void VerifyTemplateMerge(string folder)
+        {
+            var source = new LibraryStore(Path.Combine(folder, "branches-source"));
+            var dest = new LibraryStore(Path.Combine(folder, "branches-dest"));
+            var root = Save(source, "月报", AssetKind.Template, Category.Unsorted);
+            var file = Path.Combine(folder, "branches.zip");
+            source.Backup(file);
+            dest.Restore(file);
+            var left = Save(source, "来自电脑 A", AssetKind.Template, Category.Unsorted, root.Id);
+            var right = Save(dest, "来自电脑 B", AssetKind.Template, Category.Unsorted, root.Id);
+            source.Backup(file);
+            Check(dest.MergeBackup(file) == 1, "template branches transfer as separate editable versions");
+            var merged = dest.Read();
+            Check(merged.Assets.Single(a => a.Id == left.Id).Version == 3 &&
+                merged.Assets.Single(a => a.Id == right.Id).Version == 2,
+                "conflicting version numbers are resolved without overwriting either file");
+            Expect<InvalidOperationException>(() => dest.Delete(root.Id), "a template parent with versions cannot be deleted");
         }
 
         private static void VerifyLegacy(string folder)

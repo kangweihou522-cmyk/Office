@@ -27,6 +27,7 @@ namespace IconShapes
         [DataMember] public AssetKind Kind { get; set; }
         [DataMember] public string Extension { get; set; } = ".pptx";
         [DataMember] public bool Starred { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool BuiltIn { get; set; }
         [DataMember] public int LayoutIndex { get; set; }
         [DataMember] public int Version { get; set; } = 1;
         [DataMember] public Guid Previous { get; set; }
@@ -36,6 +37,7 @@ namespace IconShapes
     internal sealed class Catalog
     {
         [DataMember] public int Schema { get; set; } = 2;
+        [DataMember(EmitDefaultValue = false)] public int StarterEdition { get; set; }
         [DataMember(Name = "Categories", EmitDefaultValue = false)] public List<string> LegacyCategories { get; set; }
         [DataMember(Name = "CategoryTree")] public List<Category> Categories { get; set; } =
             new List<Category> { new Category { Id = Category.Unsorted, Name = "未分类" } };
@@ -64,6 +66,26 @@ namespace IconShapes
         public Catalog Read()
         {
             using (Lock()) return Load(root);
+        }
+
+        public string GetFolder()
+        {
+            using (Lock()) Directory.CreateDirectory(root);
+            return root;
+        }
+
+        public void Delete(Guid id)
+        {
+            using (Lock())
+            {
+                var catalog = Load(root);
+                var asset = catalog.Assets.Single(a => a.Id == id);
+                if (catalog.Assets.Any(a => a.Previous == id))
+                    throw new InvalidOperationException("此模板有后续版本。请先删除后续版本。");
+                catalog.Assets.Remove(asset);
+                WriteIndex(catalog, root);
+                TemporaryFolder.Clean(AssetPath(root, asset));
+            }
         }
 
         public Guid AddCategory(string name, Guid? parent = null)
@@ -181,30 +203,16 @@ namespace IconShapes
 
         public void Restore(string file)
         {
-            // Stage next to the live library so the swap stays on the same volume.
+            // Keep the old directory on the same volume until the replacement is in place.
             using (var staged = new TemporaryFolder(Path.GetDirectoryName(root)))
             using (var zip = ZipFile.OpenRead(file))
             {
-                var entries = zip.Entries.ToDictionary(e => e.FullName, StringComparer.Ordinal);
-                if (!entries.TryGetValue(IndexName, out var index) || index.Length > 10 * 1024 * 1024)
-                    throw new InvalidDataException("备份索引无效或超过 10 MB。");
-                Catalog catalog;
-                using (var reader = index.Open()) catalog = (Catalog)Serializer().ReadObject(reader);
-                Validate(catalog);
-                if (entries.Count != checked(1 + 2 * catalog.Assets.Count))
-                    throw new InvalidDataException("备份中的文件与索引不符。");
-                foreach (var asset in catalog.Assets)
-                {
-                    var id = asset.Id.ToString("N");
-                    var folder = AssetPath(staged.Path, asset);
-                    Directory.CreateDirectory(folder);
-                    Extract(entries, id + "/asset" + asset.Extension, DataPath(folder, asset));
-                    Extract(entries, id + "/preview.png", PreviewPath(folder, asset));
-                }
+                var catalog = Unpack(zip, staged.Path);
                 WriteIndex(catalog, staged.Path);
                 using (Lock())
                 {
-                    var previous = root + ".previous-" + Guid.NewGuid().ToString("N");
+                    var previous = root + ".previous";
+                    TemporaryFolder.Clean(previous);
                     if (Directory.Exists(root)) Directory.Move(root, previous);
                     try { Directory.Move(staged.Path, root); }
                     catch
@@ -215,6 +223,146 @@ namespace IconShapes
                     TemporaryFolder.Clean(previous);
                 }
             }
+        }
+
+        public int MergeBackup(string file)
+        {
+            using (var zip = ZipFile.OpenRead(file)) return Merge(zip, 0);
+        }
+
+        public int InstallStarter(int edition, Func<Stream> openPackage)
+        {
+            using (Lock()) if (Load(root).StarterEdition >= edition) return 0;
+            using (var stream = openPackage())
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+                return Merge(zip, edition);
+        }
+
+        private int Merge(ZipArchive zip, int starterEdition)
+        {
+            using (var staged = new TemporaryFolder(Path.GetDirectoryName(root)))
+            {
+                var incoming = Unpack(zip, staged.Path);
+                using (Lock())
+                {
+                    var current = Load(root);
+                    if (starterEdition > 0 && current.StarterEdition >= starterEdition) return 0;
+                    var categories = MergeCategories(current.Categories, incoming.Categories);
+                    var additions = MergeAssets(current.Assets, incoming.Assets, categories);
+                    current.StarterEdition = Math.Max(current.StarterEdition, Math.Max(incoming.StarterEdition, starterEdition));
+                    Validate(current);
+
+                    var moved = new List<string>();
+                    try
+                    {
+                        Directory.CreateDirectory(root);
+                        foreach (var asset in additions)
+                        {
+                            var destination = AssetPath(root, asset);
+                            // An unindexed folder can remain after a process stops during an earlier import.
+                            TemporaryFolder.Clean(destination);
+                            Directory.Move(AssetPath(staged.Path, asset), destination);
+                            moved.Add(destination);
+                        }
+                        WriteIndex(current, root);
+                    }
+                    catch
+                    {
+                        foreach (var path in moved) TemporaryFolder.Clean(path);
+                        throw;
+                    }
+                    return additions.Count;
+                }
+            }
+        }
+
+        private static Dictionary<Guid, Guid> MergeCategories(List<Category> current, List<Category> incoming)
+        {
+            var map = new Dictionary<Guid, Guid>();
+            var present = new HashSet<Guid>(current.Select(category => category.Id));
+            var siblings = current.ToLookup(category => category.Parent ?? Guid.Empty)
+                .ToDictionary(group => group.Key, group => group.ToDictionary(category => category.Name,
+                    StringComparer.OrdinalIgnoreCase));
+            var tree = incoming.ToLookup(category => category.Parent ?? Guid.Empty);
+            var pending = new Queue<Category>(tree[Guid.Empty]);
+            while (pending.Count > 0)
+            {
+                var category = pending.Dequeue();
+                var parent = category.Parent.HasValue ? map[category.Parent.Value] : Guid.Empty;
+                if (!siblings.TryGetValue(parent, out var names))
+                    siblings[parent] = names = new Dictionary<string, Category>(StringComparer.OrdinalIgnoreCase);
+                if (!names.TryGetValue(category.Name, out var merged))
+                {
+                    var id = present.Add(category.Id) ? category.Id : Guid.NewGuid();
+                    present.Add(id);
+                    merged = new Category { Id = id, Name = category.Name, Parent = parent == Guid.Empty ? (Guid?)null : parent };
+                    current.Add(merged);
+                    names.Add(merged.Name, merged);
+                }
+                map.Add(category.Id, merged.Id);
+                foreach (var child in tree[category.Id]) pending.Enqueue(child);
+            }
+            return map;
+        }
+
+        private static List<Asset> MergeAssets(List<Asset> current, List<Asset> incoming, Dictionary<Guid, Guid> categories)
+        {
+            var known = current.ToDictionary(asset => asset.Id);
+            var families = new Dictionary<Guid, Guid>();
+            var latest = new Dictionary<Guid, int>();
+            foreach (var asset in current.Where(asset => asset.Kind == AssetKind.Template))
+            {
+                var family = asset.Previous == Guid.Empty ? asset.Id : families[asset.Previous];
+                families.Add(asset.Id, family);
+                latest.TryGetValue(family, out var version);
+                latest[family] = Math.Max(version, asset.Version);
+            }
+
+            var additions = new List<Asset>();
+            foreach (var asset in incoming)
+            {
+                if (known.TryGetValue(asset.Id, out var local))
+                {
+                    if (local.Kind != asset.Kind || local.Extension != asset.Extension || local.Previous != asset.Previous)
+                        throw new InvalidDataException("导入包与本地素材的记录冲突。");
+                    continue;
+                }
+
+                asset.CategoryId = categories[asset.CategoryId];
+                if (asset.Kind == AssetKind.Template)
+                {
+                    var family = asset.Previous == Guid.Empty ? asset.Id : families[asset.Previous];
+                    if (latest.TryGetValue(family, out var version) && asset.Version <= version)
+                        asset.Version = checked(version + 1);
+                    families.Add(asset.Id, family);
+                    latest[family] = asset.Version;
+                }
+                current.Add(asset);
+                known.Add(asset.Id, asset);
+                additions.Add(asset);
+            }
+            return additions;
+        }
+
+        private static Catalog Unpack(ZipArchive zip, string staging)
+        {
+            var entries = zip.Entries.ToDictionary(e => e.FullName, StringComparer.Ordinal);
+            if (!entries.TryGetValue(IndexName, out var index) || index.Length > 10 * 1024 * 1024)
+                throw new InvalidDataException("素材库索引无效或超过 10 MB。");
+            Catalog catalog;
+            using (var reader = index.Open()) catalog = (Catalog)Serializer().ReadObject(reader);
+            Validate(catalog);
+            if (entries.Count != checked(1 + 2 * catalog.Assets.Count))
+                throw new InvalidDataException("素材包中的文件与索引不符。");
+            foreach (var asset in catalog.Assets)
+            {
+                var id = asset.Id.ToString("N");
+                var folder = AssetPath(staging, asset);
+                Directory.CreateDirectory(folder);
+                Extract(entries, id + "/asset" + asset.Extension, DataPath(folder, asset));
+                Extract(entries, id + "/preview.png", PreviewPath(folder, asset));
+            }
+            return catalog;
         }
 
         private static void Extract(Dictionary<string, ZipArchiveEntry> entries, string name, string output)
@@ -228,8 +376,20 @@ namespace IconShapes
         {
             for (var attempt = 0; ; attempt++)
             {
-                try { return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-                catch (IOException) when (attempt < 20) { Thread.Sleep(50); }
+                FileStream handle;
+                try { handle = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+                catch (IOException) when (attempt < 20) { Thread.Sleep(50); continue; }
+                try
+                {
+                    var previous = root + ".previous";
+                    if (!Directory.Exists(root) && Directory.Exists(previous)) Directory.Move(previous, root);
+                    return handle;
+                }
+                catch
+                {
+                    handle.Dispose();
+                    throw;
+                }
             }
         }
 
@@ -289,7 +449,7 @@ namespace IconShapes
         private static void Validate(Catalog catalog)
         {
             CategoryTree.Upgrade(catalog);
-            if (catalog.Schema != 2)
+            if (catalog.Schema != 2 || catalog.StarterEdition < 0)
                 throw new InvalidDataException("此版本无法读取该素材库。");
             var categoryIds = CategoryTree.Validate(catalog.Categories);
             var ids = new Dictionary<Guid, Asset>();

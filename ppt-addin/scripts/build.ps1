@@ -15,7 +15,8 @@ $files = @(
     (Join-Path $project 'src/bin/Release/net48/IconShapes.dll'),
     (Join-Path $project 'setup/bin/Release/net48/IconShapes.Setup.exe'),
     (Join-Path $project 'README.md'),
-    (Join-Path $project 'categories.md')
+    (Join-Path $project 'categories.md'),
+    (Join-Path $project 'starter/LUCIDE-LICENSE.txt')
 )
 Copy-Item -LiteralPath $files -Destination $package -Force
 $archive = Join-Path $out 'IconShapes-Windows.zip'
@@ -23,6 +24,7 @@ Compress-Archive -LiteralPath @(
     (Join-Path $package 'IconShapes.dll'),
     (Join-Path $package 'IconShapes.Setup.exe'),
     (Join-Path $package 'README.md'),
-    (Join-Path $package 'categories.md')
+    (Join-Path $package 'categories.md'),
+    (Join-Path $package 'LUCIDE-LICENSE.txt')
 ) -DestinationPath $archive -Force
 Get-FileHash -Algorithm SHA256 -LiteralPath $archive
